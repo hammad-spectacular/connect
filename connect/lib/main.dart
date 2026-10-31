@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'login_screen.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_scope.dart';
+import 'widgets/ambient_background.dart';
+import 'widgets/brand_mark.dart';
+import 'widgets/theme_toggle.dart';
 
 void main() {
   runApp(const ConnectApp());
@@ -117,7 +120,8 @@ class IndexDashboardScreen extends StatefulWidget {
 class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   // Current logged in user (Mock Frontend State)
   final String currentUser = "Alex Mercer";
-  int _activeTab = 0; // 0: Browse, 1: Create, 2: My Groups, 3: Overview, 4: Admin
+  int _activeTab =
+      0; // 0: Browse, 1: Create, 2: My Groups, 3: Overview, 4: Admin
   String _searchQuery = "";
   String _selectedDepartment = "All";
 
@@ -178,7 +182,8 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
         expiryDate: "2026-10-14",
         location: "Central Library Room 3",
         whatsAppNumber: "03001234567",
-        description: "Focusing on usability heuristics, design patterns, and exam past papers.",
+        description:
+            "Focusing on usability heuristics, design patterns, and exam past papers.",
       ),
       StudyGroup(
         id: "g2",
@@ -192,7 +197,8 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
         expiryDate: "2026-10-17",
         location: "Discord Voice Channel",
         whatsAppNumber: "03129876543",
-        description: "Solving LeetCode medium problems and trees/graphs dynamic programming.",
+        description:
+            "Solving LeetCode medium problems and trees/graphs dynamic programming.",
       ),
       StudyGroup(
         id: "g3",
@@ -206,7 +212,8 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
         expiryDate: "2026-10-19",
         location: "CS Lab 2",
         whatsAppNumber: "03335551212",
-        description: "Hands-on packet analysis with Wireshark and symmetric encryption tasks.",
+        description:
+            "Hands-on packet analysis with Wireshark and symmetric encryption tasks.",
       ),
     ];
 
@@ -248,7 +255,8 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   }
 
   void _createGroup() {
-    if (_nameController.text.trim().isEmpty || _subjectController.text.trim().isEmpty) {
+    if (_nameController.text.trim().isEmpty ||
+        _subjectController.text.trim().isEmpty) {
       _showToast("Please fill in required fields (Name & Subject)");
       return;
     }
@@ -267,7 +275,9 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
       expiryDate: _formExpiryDate != null
           ? "${_formExpiryDate!.year}-${_formExpiryDate!.month.toString().padLeft(2, '0')}-${_formExpiryDate!.day.toString().padLeft(2, '0')}"
           : "N/A",
-      location: _locationController.text.trim().isEmpty ? "Online" : _locationController.text.trim(),
+      location: _locationController.text.trim().isEmpty
+          ? "Online"
+          : _locationController.text.trim(),
       whatsAppNumber: _whatsappController.text.trim(),
       description: _descriptionController.text.trim(),
     );
@@ -297,7 +307,8 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text("Delete this group?"),
-        content: const Text("This action cannot be undone. All members will lose access."),
+        content: const Text(
+            "This action cannot be undone. All members will lose access."),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -321,36 +332,28 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = widget.isDarkMode;
-    final bgCard = Theme.of(context).cardColor;
-    final textColor = Theme.of(context).colorScheme.onSurface;
+    final isDark = context.isDark;
+    final bgCard = context.cardColor;
+    final textColor = context.titleColor;
 
-    return AnimatedTheme(
-      data: Theme.of(context),
-      duration: const Duration(milliseconds: 200),
-      child: Scaffold(
-        body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 20.0),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: AmbientBackground(
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1040),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // HEADER
                     _buildHeader(isDark),
-                    const SizedBox(height: 16),
-
-                    // USER BAR
-                    _buildUserBar(isDark, bgCard, textColor),
                     const SizedBox(height: 20),
-
-                    // CATEGORY NAVIGATION TABS
+                    _buildGreetingHero(isDark),
+                    const SizedBox(height: 22),
                     _buildCategoryNav(isDark),
                     const SizedBox(height: 24),
-
-                    // ACTIVE TAB CONTENT
                     IndexedStack(
                       index: _activeTab,
                       children: [
@@ -372,90 +375,274 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   }
 
   // ---------------------------------------------------------------------------
-  // HEADER & USER BAR
+  // HEADER & GREETING
   // ---------------------------------------------------------------------------
 
   Widget _buildHeader(bool isDark) {
+    final showName = MediaQuery.sizeOf(context).width > 520;
+
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            RichText(
-              text: TextSpan(
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-                children: const [
-                  TextSpan(text: "Connect"),
-                  TextSpan(
-                    text: ".",
-                    style: TextStyle(color: Color(0xFF2563EB)),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 2),
-            const Text(
-              "Find your study group — grow together",
-              style: TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-          ],
+        const Expanded(
+          child: BrandMark(
+            size: 40,
+            showWordmark: true,
+            tagline: 'Study circles, connected',
+          ),
         ),
-        Row(
-          children: [
-            IconButton(
-              icon: Text(isDark ? "☀️" : "🌙", style: const TextStyle(fontSize: 20)),
-              onPressed: widget.onToggleTheme,
-              tooltip: "Toggle Theme",
+        const ThemeToggle(compact: true),
+        const SizedBox(width: 10),
+        if (showName) ...[
+          Container(
+            padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
+            decoration: BoxDecoration(
+              color: context.cardColor,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              border: Border.all(color: context.borderColor),
             ),
-            const SizedBox(width: 8),
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.red,
-                side: const BorderSide(color: Colors.red),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    gradient: AppGradients.brand,
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Text(
+                    currentUser.substring(0, 1),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  currentUser.split(' ').first,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+        Tooltip(
+          message: 'Sign out',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+            onTap: () {
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
+                (route) => false,
+              );
+            },
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: context.subtleFill,
+                shape: BoxShape.circle,
+                border: Border.all(color: context.borderColor),
               ),
-              onPressed: () {
-                Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
-                  (route) => false,
-                );
-              },
-              child: const Text("Logout"),
+              child: Icon(
+                Icons.logout_rounded,
+                size: 18,
+                color: AppColors.danger,
+              ),
             ),
-          ],
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildUserBar(bool isDark, Color bgCard, Color textColor) {
+  String get _greeting {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  Widget _buildGreetingHero(bool isDark) {
+    final totalMembers =
+        _groups.fold<int>(0, (sum, group) => sum + group.members.length);
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1C1917) : const Color(0xFFEFF6FF),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: isDark ? const Color(0xFF292524) : const Color(0xFF2563EB).withOpacity(0.2),
-        ),
+        gradient: AppGradients.hero,
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryDeep.withValues(alpha: 0.32),
+            blurRadius: 32,
+            offset: const Offset(0, 14),
+          ),
+        ],
       ),
-      child: Row(
+      child: Stack(
         children: [
-          CircleAvatar(
-            radius: 16,
-            backgroundColor: isDark ? const Color(0xFF3B82F6) : const Color(0xFF2563EB),
-            child: Text(
-              currentUser.substring(0, 1),
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          Positioned(
+            right: -40,
+            top: -60,
+            child: Container(
+              width: 190,
+              height: 190,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    Colors.white.withValues(alpha: 0.14),
+                    Colors.white.withValues(alpha: 0),
+                  ],
+                ),
+              ),
             ),
           ),
-          const SizedBox(width: 12),
+          Positioned(
+            right: 110,
+            bottom: -50,
+            child: Container(
+              width: 120,
+              height: 120,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    Colors.white.withValues(alpha: 0.08),
+                    Colors.white.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final wide = constraints.maxWidth > 640;
+              final copy = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(AppRadii.pill),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.18),
+                      ),
+                    ),
+                    child: Text(
+                      '$_greeting, ${currentUser.split(' ').first}',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.92),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Ready for the next\nstudy sprint?',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 28,
+                      height: 1.16,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'You have ${_groups.length} circles, $totalMembers classmates and '
+                    '${_joinRequests.length} request${_joinRequests.length == 1 ? '' : 's'} waiting for you.',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.74),
+                      fontSize: 13.5,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              );
+
+              final stats = Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                alignment: wide ? WrapAlignment.end : WrapAlignment.start,
+                children: [
+                  _heroStat(
+                      Icons.groups_2_rounded, '${_groups.length}', 'Groups'),
+                  _heroStat(
+                      Icons.people_alt_rounded, '$totalMembers', 'Members'),
+                  _heroStat(
+                    Icons.pending_actions_rounded,
+                    '${_joinRequests.length}',
+                    'Requests',
+                  ),
+                ],
+              );
+
+              if (!wide) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [copy, const SizedBox(height: 18), stats],
+                );
+              }
+
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(child: copy),
+                  const SizedBox(width: 20),
+                  stats,
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _heroStat(IconData icon, String value, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: Colors.white.withValues(alpha: 0.82)),
+          const SizedBox(width: 8),
           Text(
-            "Welcome, $currentUser",
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.68),
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ],
       ),
@@ -468,11 +655,36 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
 
   Widget _buildCategoryNav(bool isDark) {
     const categories = [
-      {"icon": "🔍", "label": "Browse Groups", "desc": "Explore & join existing groups", "color": Color(0xFF2563EB)},
-      {"icon": "✏️", "label": "Create Group", "desc": "Start your own study group", "color": Color(0xFF7C3AED)},
-      {"icon": "📚", "label": "My Groups", "desc": "Groups created or joined", "color": Color(0xFF059669)},
-      {"icon": "📊", "label": "Overview", "desc": "Stats & activity at a glance", "color": Color(0xFFD97706)},
-      {"icon": "⚙️", "label": "Admin Panel", "desc": "Manage group join requests", "color": Color(0xFFDC2626)},
+      {
+        "icon": "🔍",
+        "label": "Browse Groups",
+        "desc": "Explore & join existing groups",
+        "color": Color(0xFF2563EB)
+      },
+      {
+        "icon": "✏️",
+        "label": "Create Group",
+        "desc": "Start your own study group",
+        "color": Color(0xFF7C3AED)
+      },
+      {
+        "icon": "📚",
+        "label": "My Groups",
+        "desc": "Groups created or joined",
+        "color": Color(0xFF059669)
+      },
+      {
+        "icon": "📊",
+        "label": "Overview",
+        "desc": "Stats & activity at a glance",
+        "color": Color(0xFFD97706)
+      },
+      {
+        "icon": "⚙️",
+        "label": "Admin Panel",
+        "desc": "Manage group join requests",
+        "color": Color(0xFFDC2626)
+      },
     ];
 
     return Wrap(
@@ -494,17 +706,27 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
               color: Theme.of(context).cardColor,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isActive ? color : (isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
+                color: isActive
+                    ? color
+                    : (isDark
+                        ? const Color(0xFF292524)
+                        : const Color(0xFFE7E5E0)),
                 width: isActive ? 2 : 1,
               ),
               boxShadow: isActive
-                  ? [BoxShadow(color: color.withOpacity(0.2), blurRadius: 8, offset: const Offset(0, 2))]
+                  ? [
+                      BoxShadow(
+                          color: color.withOpacity(0.2),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2))
+                    ]
                   : [],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(cat["icon"] as String, style: const TextStyle(fontSize: 22)),
+                Text(cat["icon"] as String,
+                    style: const TextStyle(fontSize: 22)),
                 const SizedBox(height: 6),
                 Text(
                   cat["label"] as String,
@@ -512,14 +734,18 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
-                    color: isActive ? color : Theme.of(context).colorScheme.onSurface,
+                    color: isActive
+                        ? color
+                        : Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   cat["desc"] as String,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 10, color: isDark ? const Color(0xFFA8A29E) : Colors.grey),
+                  style: TextStyle(
+                      fontSize: 10,
+                      color: isDark ? const Color(0xFFA8A29E) : Colors.grey),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -538,7 +764,8 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   Widget _buildBrowseTab(bool isDark, Color bgCard, Color textColor) {
     // Filter groups
     final filtered = _groups.where((g) {
-      final matchesDept = _selectedDepartment == "All" || g.department == _selectedDepartment;
+      final matchesDept =
+          _selectedDepartment == "All" || g.department == _selectedDepartment;
       final matchesSearch = _searchQuery.isEmpty ||
           g.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           g.subject.toLowerCase().contains(_searchQuery.toLowerCase()) ||
@@ -560,11 +787,18 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
             contentPadding: const EdgeInsets.all(12),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: isDark ? const Color(0xFF292524) : const Color(0xFFD6D3CE)),
+              borderSide: BorderSide(
+                  color: isDark
+                      ? const Color(0xFF292524)
+                      : const Color(0xFFD6D3CE)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: isDark ? const Color(0xFF3B82F6) : const Color(0xFF2563EB), width: 1.5),
+              borderSide: BorderSide(
+                  color: isDark
+                      ? const Color(0xFF3B82F6)
+                      : const Color(0xFF2563EB),
+                  width: 1.5),
             ),
           ),
         ),
@@ -579,14 +813,25 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
               return Padding(
                 padding: const EdgeInsets.only(right: 6.0),
                 child: ChoiceChip(
-                  label: Text(dept, style: TextStyle(fontSize: 11, color: isSelected ? Colors.white : textColor)),
+                  label: Text(dept,
+                      style: TextStyle(
+                          fontSize: 11,
+                          color: isSelected ? Colors.white : textColor)),
                   selected: isSelected,
-                  selectedColor: isDark ? const Color(0xFF3B82F6) : const Color(0xFF2563EB),
-                  backgroundColor: isDark ? const Color(0xFF1C1917) : const Color(0xFFFFFFFF),
+                  selectedColor: isDark
+                      ? const Color(0xFF3B82F6)
+                      : const Color(0xFF2563EB),
+                  backgroundColor: isDark
+                      ? const Color(0xFF1C1917)
+                      : const Color(0xFFFFFFFF),
                   side: BorderSide(
                     color: isSelected
-                        ? (isDark ? const Color(0xFF3B82F6) : const Color(0xFF2563EB))
-                        : (isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
+                        ? (isDark
+                            ? const Color(0xFF3B82F6)
+                            : const Color(0xFF2563EB))
+                        : (isDark
+                            ? const Color(0xFF292524)
+                            : const Color(0xFFE7E5E0)),
                   ),
                   onSelected: (selected) {
                     if (selected) setState(() => _selectedDepartment = dept);
@@ -606,14 +851,16 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: filtered.length,
                 itemBuilder: (context, index) {
-                  return _buildGroupCard(filtered[index], isDark, bgCard, textColor);
+                  return _buildGroupCard(
+                      filtered[index], isDark, bgCard, textColor);
                 },
               ),
       ],
     );
   }
 
-  Widget _buildGroupCard(StudyGroup group, bool isDark, Color bgCard, Color textColor) {
+  Widget _buildGroupCard(
+      StudyGroup group, bool isDark, Color bgCard, Color textColor) {
     final isMember = group.members.contains(currentUser);
     final isCreator = group.createdBy == currentUser;
     final isFull = group.members.length >= group.maxMembers;
@@ -623,7 +870,8 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
+        side: BorderSide(
+            color: isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -641,29 +889,40 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
                     children: [
                       Text(
                         group.name,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 16),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         "Subject: ${group.subject} • Created by ${group.createdBy}",
-                        style: TextStyle(fontSize: 12, color: isDark ? const Color(0xFFA8A29E) : Colors.grey),
+                        style: TextStyle(
+                            fontSize: 12,
+                            color:
+                                isDark ? const Color(0xFFA8A29E) : Colors.grey),
                       ),
                     ],
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1E3A5F) : const Color(0xFF2563EB).withOpacity(0.12),
+                    color: isDark
+                        ? const Color(0xFF1E3A5F)
+                        : const Color(0xFF2563EB).withOpacity(0.12),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: isDark ? const Color(0xFF3B82F6).withOpacity(0.3) : Colors.transparent,
+                      color: isDark
+                          ? const Color(0xFF3B82F6).withOpacity(0.3)
+                          : Colors.transparent,
                     ),
                   ),
                   child: Text(
                     group.department,
                     style: TextStyle(
-                      color: isDark ? const Color(0xFF93C5FD) : const Color(0xFF2563EB),
+                      color: isDark
+                          ? const Color(0xFF93C5FD)
+                          : const Color(0xFF2563EB),
                       fontWeight: FontWeight.bold,
                       fontSize: 11,
                     ),
@@ -682,10 +941,17 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
               spacing: 16,
               runSpacing: 6,
               children: [
-                _metaIconText(Icons.people, "${group.members.length}/${group.maxMembers} Members", isDark),
-                _metaIconText(Icons.location_on_outlined, group.location, isDark),
-                if (group.sessionDate.isNotEmpty) _metaIconText(Icons.event, "Session: ${group.sessionDate}", isDark),
-                if (group.whatsAppNumber.isNotEmpty) _metaIconText(Icons.phone, group.whatsAppNumber, isDark),
+                _metaIconText(
+                    Icons.people,
+                    "${group.members.length}/${group.maxMembers} Members",
+                    isDark),
+                _metaIconText(
+                    Icons.location_on_outlined, group.location, isDark),
+                if (group.sessionDate.isNotEmpty)
+                  _metaIconText(
+                      Icons.event, "Session: ${group.sessionDate}", isDark),
+                if (group.whatsAppNumber.isNotEmpty)
+                  _metaIconText(Icons.phone, group.whatsAppNumber, isDark),
               ],
             ),
             const SizedBox(height: 12),
@@ -699,12 +965,20 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
                   padding: EdgeInsets.zero,
                   labelPadding: const EdgeInsets.symmetric(horizontal: 8),
                   backgroundColor: isYou
-                      ? (isDark ? const Color(0xFF1E3A5F) : const Color(0xFF2563EB).withOpacity(0.15))
-                      : (isDark ? const Color(0xFF292524) : const Color(0xFFF0EDE8)),
+                      ? (isDark
+                          ? const Color(0xFF1E3A5F)
+                          : const Color(0xFF2563EB).withOpacity(0.15))
+                      : (isDark
+                          ? const Color(0xFF292524)
+                          : const Color(0xFFF0EDE8)),
                   side: BorderSide(
                     color: isYou
-                        ? (isDark ? const Color(0xFF3B82F6).withOpacity(0.4) : const Color(0xFF2563EB).withOpacity(0.3))
-                        : (isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
+                        ? (isDark
+                            ? const Color(0xFF3B82F6).withOpacity(0.4)
+                            : const Color(0xFF2563EB).withOpacity(0.3))
+                        : (isDark
+                            ? const Color(0xFF292524)
+                            : const Color(0xFFE7E5E0)),
                   ),
                   label: Text(
                     isYou ? "$m (You)" : m,
@@ -712,26 +986,39 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
                       fontSize: 10,
                       fontWeight: isYou ? FontWeight.bold : FontWeight.normal,
                       color: isYou
-                          ? (isDark ? const Color(0xFF93C5FD) : const Color(0xFF1D4ED8))
+                          ? (isDark
+                              ? const Color(0xFF93C5FD)
+                              : const Color(0xFF1D4ED8))
                           : textColor,
                     ),
                   ),
                 );
               }).toList(),
             ),
-            Divider(height: 20, color: isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
+            Divider(
+                height: 20,
+                color:
+                    isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
 
             // Action buttons
             Row(
               children: [
                 ElevatedButton.icon(
-                  icon: Icon(isMember ? Icons.exit_to_app : Icons.add_circle_outline, size: 16),
+                  icon: Icon(
+                      isMember ? Icons.exit_to_app : Icons.add_circle_outline,
+                      size: 16),
                   label: Text(isMember ? "Leave" : (isFull ? "Full" : "Join")),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: isMember ? Colors.orange : (isDark ? const Color(0xFF3B82F6) : const Color(0xFF2563EB)),
+                    backgroundColor: isMember
+                        ? Colors.orange
+                        : (isDark
+                            ? const Color(0xFF3B82F6)
+                            : const Color(0xFF2563EB)),
                     foregroundColor: Colors.white,
                   ),
-                  onPressed: isFull && !isMember ? null : () => _toggleJoinGroup(group),
+                  onPressed: isFull && !isMember
+                      ? null
+                      : () => _toggleJoinGroup(group),
                 ),
                 const SizedBox(width: 8),
                 if (isMember)
@@ -739,10 +1026,14 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
                     icon: const Icon(Icons.chat_bubble_outline, size: 16),
                     label: const Text("Chat"),
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: isDark ? const Color(0xFF292524) : const Color(0xFFD6D3CE)),
+                      side: BorderSide(
+                          color: isDark
+                              ? const Color(0xFF292524)
+                              : const Color(0xFFD6D3CE)),
                       foregroundColor: textColor,
                     ),
-                    onPressed: () => _showToast("Opening group chat for ${group.name}"),
+                    onPressed: () =>
+                        _showToast("Opening group chat for ${group.name}"),
                   ),
                 const Spacer(),
                 if (isCreator)
@@ -763,9 +1054,13 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: isDark ? const Color(0xFFA8A29E) : Colors.grey),
+        Icon(icon,
+            size: 14, color: isDark ? const Color(0xFFA8A29E) : Colors.grey),
         const SizedBox(width: 4),
-        Text(text, style: TextStyle(fontSize: 11, color: isDark ? const Color(0xFFA8A29E) : Colors.grey)),
+        Text(text,
+            style: TextStyle(
+                fontSize: 11,
+                color: isDark ? const Color(0xFFA8A29E) : Colors.grey)),
       ],
     );
   }
@@ -779,7 +1074,8 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
+        side: BorderSide(
+            color: isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20.0),
@@ -793,12 +1089,15 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
             const SizedBox(height: 16),
             TextField(
               controller: _nameController,
-              decoration: const InputDecoration(labelText: "Group Name *", hintText: "e.g. HCI Exam Prep"),
+              decoration: const InputDecoration(
+                  labelText: "Group Name *", hintText: "e.g. HCI Exam Prep"),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _subjectController,
-              decoration: const InputDecoration(labelText: "Subject / Course *", hintText: "e.g. Human Computer Interaction"),
+              decoration: const InputDecoration(
+                  labelText: "Subject / Course *",
+                  hintText: "e.g. Human Computer Interaction"),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
@@ -815,13 +1114,17 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
             const SizedBox(height: 12),
             TextField(
               controller: _locationController,
-              decoration: const InputDecoration(labelText: "Location / Platform", hintText: "e.g. Library Room 3 / Google Meet"),
+              decoration: const InputDecoration(
+                  labelText: "Location / Platform",
+                  hintText: "e.g. Library Room 3 / Google Meet"),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _whatsappController,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: "WhatsApp Contact Number", hintText: "03001234567"),
+              decoration: const InputDecoration(
+                  labelText: "WhatsApp Contact Number",
+                  hintText: "03001234567"),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -829,7 +1132,8 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
               maxLines: 3,
               decoration: const InputDecoration(
                 labelText: "Description",
-                hintText: "What will the group focus on? Prerequisites or goals...",
+                hintText:
+                    "What will the group focus on? Prerequisites or goals...",
               ),
             ),
             const SizedBox(height: 20),
@@ -837,9 +1141,12 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
               children: [
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: isDark ? const Color(0xFF3B82F6) : const Color(0xFF2563EB),
+                    backgroundColor: isDark
+                        ? const Color(0xFF3B82F6)
+                        : const Color(0xFF2563EB),
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 24, vertical: 12),
                   ),
                   onPressed: _createGroup,
                   child: const Text("Create Group"),
@@ -848,7 +1155,8 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
                 TextButton(
                   onPressed: _clearForm,
                   style: TextButton.styleFrom(
-                    foregroundColor: isDark ? const Color(0xFFA8A29E) : Colors.grey[700],
+                    foregroundColor:
+                        isDark ? const Color(0xFFA8A29E) : Colors.grey[700],
                   ),
                   child: const Text("Clear Form"),
                 ),
@@ -865,10 +1173,12 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   // ---------------------------------------------------------------------------
 
   Widget _buildMyGroupsTab(bool isDark, Color bgCard, Color textColor) {
-    final myGroups = _groups.where((g) => g.members.contains(currentUser)).toList();
+    final myGroups =
+        _groups.where((g) => g.members.contains(currentUser)).toList();
 
     if (myGroups.isEmpty) {
-      return _buildEmptyState("You haven't joined or created any study groups yet.");
+      return _buildEmptyState(
+          "You haven't joined or created any study groups yet.");
     }
 
     return ListView.builder(
@@ -899,11 +1209,17 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
       children: [
         Row(
           children: [
-            Expanded(child: _statCard("Total Groups", "$totalGroups", isDark ? const Color(0xFF93C5FD) : Colors.blue, isDark)),
+            Expanded(
+                child: _statCard("Total Groups", "$totalGroups",
+                    isDark ? const Color(0xFF93C5FD) : Colors.blue, isDark)),
             const SizedBox(width: 10),
-            Expanded(child: _statCard("Total Members", "$totalMembers", isDark ? const Color(0xFFA78BFA) : Colors.purple, isDark)),
+            Expanded(
+                child: _statCard("Total Members", "$totalMembers",
+                    isDark ? const Color(0xFFA78BFA) : Colors.purple, isDark)),
             const SizedBox(width: 10),
-            Expanded(child: _statCard("Open Spots", "$openSpots", isDark ? const Color(0xFF86EFAC) : Colors.green, isDark)),
+            Expanded(
+                child: _statCard("Open Spots", "$openSpots",
+                    isDark ? const Color(0xFF86EFAC) : Colors.green, isDark)),
           ],
         ),
         const SizedBox(height: 20),
@@ -911,31 +1227,45 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
+            side: BorderSide(
+                color:
+                    isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
           ),
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text("Department Breakdown", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const Text("Department Breakdown",
+                    style:
+                        TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                 const SizedBox(height: 12),
                 ..._departments.where((d) => d != "All").map((dept) {
-                  final count = _groups.where((g) => g.department == dept).length;
+                  final count =
+                      _groups.where((g) => g.department == dept).length;
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6.0),
                     child: Row(
                       children: [
-                        SizedBox(width: 150, child: Text(dept, style: const TextStyle(fontSize: 12))),
+                        SizedBox(
+                            width: 150,
+                            child: Text(dept,
+                                style: const TextStyle(fontSize: 12))),
                         Expanded(
                           child: LinearProgressIndicator(
                             value: totalGroups > 0 ? count / totalGroups : 0,
-                            backgroundColor: isDark ? const Color(0xFF292524) : Colors.grey.withOpacity(0.2),
-                            color: isDark ? const Color(0xFF3B82F6) : const Color(0xFF2563EB),
+                            backgroundColor: isDark
+                                ? const Color(0xFF292524)
+                                : Colors.grey.withOpacity(0.2),
+                            color: isDark
+                                ? const Color(0xFF3B82F6)
+                                : const Color(0xFF2563EB),
                           ),
                         ),
                         const SizedBox(width: 12),
-                        Text("$count", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                        Text("$count",
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 12)),
                       ],
                     ),
                   );
@@ -953,15 +1283,21 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
+        side: BorderSide(
+            color: isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            Text(value, style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: color)),
+            Text(value,
+                style: TextStyle(
+                    fontSize: 28, fontWeight: FontWeight.bold, color: color)),
             const SizedBox(height: 4),
-            Text(label, style: TextStyle(fontSize: 11, color: isDark ? const Color(0xFFA8A29E) : Colors.grey)),
+            Text(label,
+                style: TextStyle(
+                    fontSize: 11,
+                    color: isDark ? const Color(0xFFA8A29E) : Colors.grey)),
           ],
         ),
       ),
@@ -988,11 +1324,16 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
           margin: const EdgeInsets.only(bottom: 10),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
+            side: BorderSide(
+                color:
+                    isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
           ),
           child: ListTile(
             title: Text("${req.userName} requested to join ${req.groupName}"),
-            subtitle: Text("Email: ${req.userEmail}", style: TextStyle(color: isDark ? const Color(0xFFA8A29E) : Colors.grey[700])),
+            subtitle: Text("Email: ${req.userEmail}",
+                style: TextStyle(
+                    color:
+                        isDark ? const Color(0xFFA8A29E) : Colors.grey[700])),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1030,7 +1371,8 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
         children: [
           const Icon(Icons.search_off, size: 48, color: Colors.grey),
           const SizedBox(height: 12),
-          Text(message, style: const TextStyle(color: Colors.grey, fontSize: 14)),
+          Text(message,
+              style: const TextStyle(color: Colors.grey, fontSize: 14)),
         ],
       ),
     );
