@@ -363,7 +363,7 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
                       children: [
                         _buildBrowseTab(),
                         _buildCreateTab(),
-                        _buildMyGroupsTab(isDark, bgCard, textColor),
+                        _buildMyGroupsTab(),
                         _buildOverviewTab(isDark, bgCard, textColor),
                         _buildAdminTab(isDark, bgCard, textColor),
                       ],
@@ -930,22 +930,53 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   // TAB 3: MY GROUPS
   // ---------------------------------------------------------------------------
 
-  Widget _buildMyGroupsTab(bool isDark, Color bgCard, Color textColor) {
+  Widget _buildMyGroupsTab() {
     final myGroups =
         _groups.where((g) => g.members.contains(currentUser)).toList();
+    final leading = myGroups.where((g) => g.isCreator(currentUser)).length;
+    final participated = myGroups.length - leading;
 
-    if (myGroups.isEmpty) {
-      return _buildEmptyState(
-          "You haven't joined or created any study groups yet.");
-    }
-
-    return ListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: myGroups.length,
-      itemBuilder: (context, index) {
-        return _groupCard(myGroups[index]);
-      },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          icon: Icons.bookmark_rounded,
+          title: 'Your study circles',
+          subtitle: myGroups.isEmpty
+              ? 'Groups you lead or join will show up here.'
+              : 'You lead $leading and participate in $participated.',
+          trailing: OutlinedButton.icon(
+            onPressed: () => setState(() => _activeTab = 1),
+            icon: const Icon(Icons.add_rounded, size: 17),
+            label: const Text('New circle'),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        if (myGroups.isEmpty)
+          EmptyState(
+            icon: Icons.groups_2_outlined,
+            title: 'No circles yet',
+            message:
+                'Join a group from Browse or start your own circle. Your schedule, members and chat will live here.',
+            actionLabel: 'Browse study groups',
+            onAction: () => setState(() => _activeTab = 0),
+          )
+        else ...[
+          _MyGroupsSummary(
+            leading: leading,
+            participated: participated,
+            seatsOpen: myGroups.fold<int>(
+              0,
+              (sum, group) => sum + group.spotsLeft,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          _groupLayout(myGroups),
+        ],
+      ],
     );
   }
 
@@ -1305,6 +1336,85 @@ class _DeptFilter extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Compact summary strip shown above the user's own study groups.
+class _MyGroupsSummary extends StatelessWidget {
+  const _MyGroupsSummary({
+    required this.leading,
+    required this.participated,
+    required this.seatsOpen,
+  });
+
+  final int leading;
+  final int participated;
+  final int seatsOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
+      decoration: BoxDecoration(
+        color: context.cardColor.withValues(alpha: 0.72),
+        borderRadius: AppRadii.card,
+        border: Border.all(color: context.borderColor),
+      ),
+      child: Row(
+        children: [
+          _metric(context, Icons.auto_awesome_rounded, '$leading', 'Leading'),
+          _divider(context),
+          _metric(context, Icons.groups_rounded, '$participated', 'Joined'),
+          _divider(context),
+          _metric(
+            context,
+            Icons.event_seat_outlined,
+            '$seatsOpen',
+            'Open seats',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _divider(BuildContext context) {
+    return Container(
+      width: 1,
+      height: 30,
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      color: context.borderColor,
+    );
+  }
+
+  Widget _metric(
+    BuildContext context,
+    IconData icon,
+    String value,
+    String label,
+  ) {
+    return Expanded(
+      child: Row(
+        children: [
+          Icon(icon, size: 17, color: context.brandColor),
+          const SizedBox(width: 8),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.5, color: context.mutedText),
+            ),
+          ),
+        ],
       ),
     );
   }
