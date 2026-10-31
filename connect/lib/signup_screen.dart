@@ -168,8 +168,9 @@ class _SignupScreenState extends State<SignupScreen> {
                 builder: (context, value, _) => LinearProgressIndicator(
                   value: value,
                   minHeight: 5,
-                  backgroundColor:
-                      context.isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                  backgroundColor: context.isDark
+                      ? AppColors.darkBorder
+                      : AppColors.lightBorder,
                   valueColor: AlwaysStoppedAnimation<Color>(color),
                 ),
               ),
@@ -198,8 +199,7 @@ class _SignupScreenState extends State<SignupScreen> {
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              keyboardDismissBehavior:
-                  ScrollViewKeyboardDismissBehavior.onDrag,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.xl,
                 vertical: AppSpacing.xl,
