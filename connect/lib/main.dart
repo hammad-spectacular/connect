@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'chat.dart';
 import 'login_screen.dart';
 import 'models/study_group.dart';
 import 'widgets/empty_state.dart';
@@ -892,12 +893,29 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
       group: group,
       currentUser: currentUser,
       onJoinToggle: () => _toggleJoinGroup(group),
-      onChat: () => _showToast('Opening group chat for ${group.name}'),
+      onChat: () => _openChat(group),
       onDelete: () => _deleteGroup(group),
       onWhatsApp: () => _showToast(
         group.whatsAppNumber.isEmpty
             ? 'No WhatsApp number shared yet'
             : 'WhatsApp: ${group.whatsAppNumber}',
+      ),
+    );
+  }
+
+  void _openChat(StudyGroup group) {
+    final controller = ThemeScope.of(context);
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChatScreen(
+          groupName: group.name,
+          groupSubject: group.subject,
+          groupId: group.id,
+          members: group.members,
+          currentUser: currentUser,
+          isDarkMode: controller.isDark,
+          onToggleTheme: controller.toggle,
+        ),
       ),
     );
   }
