@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'login_screen.dart';
 import 'models/study_group.dart';
+import 'widgets/group_card.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_scope.dart';
 import 'widgets/ambient_background.dart';
@@ -773,217 +774,25 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: filtered.length,
                 itemBuilder: (context, index) {
-                  return _buildGroupCard(
-                      filtered[index], isDark, bgCard, textColor);
+                  return _groupCard(filtered[index]);
                 },
               ),
       ],
     );
   }
 
-  Widget _buildGroupCard(
-      StudyGroup group, bool isDark, Color bgCard, Color textColor) {
-    final isMember = group.members.contains(currentUser);
-    final isCreator = group.createdBy == currentUser;
-    final isFull = group.members.length >= group.maxMembers;
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 14),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-            color: isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
+  Widget _groupCard(StudyGroup group) {
+    return GroupCard(
+      group: group,
+      currentUser: currentUser,
+      onJoinToggle: () => _toggleJoinGroup(group),
+      onChat: () => _showToast('Opening group chat for ${group.name}'),
+      onDelete: () => _deleteGroup(group),
+      onWhatsApp: () => _showToast(
+        group.whatsAppNumber.isEmpty
+            ? 'No WhatsApp number shared yet'
+            : 'WhatsApp: ${group.whatsAppNumber}',
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Title & Department Badge
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        group.name,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 16),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        "Subject: ${group.subject} • Created by ${group.createdBy}",
-                        style: TextStyle(
-                            fontSize: 12,
-                            color:
-                                isDark ? const Color(0xFFA8A29E) : Colors.grey),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF1E3A5F)
-                        : const Color(0xFF2563EB).withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: isDark
-                          ? const Color(0xFF3B82F6).withOpacity(0.3)
-                          : Colors.transparent,
-                    ),
-                  ),
-                  child: Text(
-                    group.department,
-                    style: TextStyle(
-                      color: isDark
-                          ? const Color(0xFF93C5FD)
-                          : const Color(0xFF2563EB),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 11,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-
-            // Details
-            Text(group.description, style: const TextStyle(fontSize: 13)),
-            const SizedBox(height: 12),
-
-            // Meta info
-            Wrap(
-              spacing: 16,
-              runSpacing: 6,
-              children: [
-                _metaIconText(
-                    Icons.people,
-                    "${group.members.length}/${group.maxMembers} Members",
-                    isDark),
-                _metaIconText(
-                    Icons.location_on_outlined, group.location, isDark),
-                if (group.sessionDate.isNotEmpty)
-                  _metaIconText(
-                      Icons.event, "Session: ${group.sessionDate}", isDark),
-                if (group.whatsAppNumber.isNotEmpty)
-                  _metaIconText(Icons.phone, group.whatsAppNumber, isDark),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // Members chip list
-            Wrap(
-              spacing: 6,
-              children: group.members.map((m) {
-                final isYou = m == currentUser;
-                return Chip(
-                  padding: EdgeInsets.zero,
-                  labelPadding: const EdgeInsets.symmetric(horizontal: 8),
-                  backgroundColor: isYou
-                      ? (isDark
-                          ? const Color(0xFF1E3A5F)
-                          : const Color(0xFF2563EB).withOpacity(0.15))
-                      : (isDark
-                          ? const Color(0xFF292524)
-                          : const Color(0xFFF0EDE8)),
-                  side: BorderSide(
-                    color: isYou
-                        ? (isDark
-                            ? const Color(0xFF3B82F6).withOpacity(0.4)
-                            : const Color(0xFF2563EB).withOpacity(0.3))
-                        : (isDark
-                            ? const Color(0xFF292524)
-                            : const Color(0xFFE7E5E0)),
-                  ),
-                  label: Text(
-                    isYou ? "$m (You)" : m,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: isYou ? FontWeight.bold : FontWeight.normal,
-                      color: isYou
-                          ? (isDark
-                              ? const Color(0xFF93C5FD)
-                              : const Color(0xFF1D4ED8))
-                          : textColor,
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-            Divider(
-                height: 20,
-                color:
-                    isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
-
-            // Action buttons
-            Row(
-              children: [
-                ElevatedButton.icon(
-                  icon: Icon(
-                      isMember ? Icons.exit_to_app : Icons.add_circle_outline,
-                      size: 16),
-                  label: Text(isMember ? "Leave" : (isFull ? "Full" : "Join")),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: isMember
-                        ? Colors.orange
-                        : (isDark
-                            ? const Color(0xFF3B82F6)
-                            : const Color(0xFF2563EB)),
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: isFull && !isMember
-                      ? null
-                      : () => _toggleJoinGroup(group),
-                ),
-                const SizedBox(width: 8),
-                if (isMember)
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.chat_bubble_outline, size: 16),
-                    label: const Text("Chat"),
-                    style: OutlinedButton.styleFrom(
-                      side: BorderSide(
-                          color: isDark
-                              ? const Color(0xFF292524)
-                              : const Color(0xFFD6D3CE)),
-                      foregroundColor: textColor,
-                    ),
-                    onPressed: () =>
-                        _showToast("Opening group chat for ${group.name}"),
-                  ),
-                const Spacer(),
-                if (isCreator)
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline, color: Colors.red),
-                    onPressed: () => _deleteGroup(group),
-                    tooltip: "Delete Group",
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _metaIconText(IconData icon, String text, bool isDark) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon,
-            size: 14, color: isDark ? const Color(0xFFA8A29E) : Colors.grey),
-        const SizedBox(width: 4),
-        Text(text,
-            style: TextStyle(
-                fontSize: 11,
-                color: isDark ? const Color(0xFFA8A29E) : Colors.grey)),
-      ],
     );
   }
 
@@ -1108,7 +917,7 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
       physics: const NeverScrollableScrollPhysics(),
       itemCount: myGroups.length,
       itemBuilder: (context, index) {
-        return _buildGroupCard(myGroups[index], isDark, bgCard, textColor);
+        return _groupCard(myGroups[index]);
       },
     );
   }
