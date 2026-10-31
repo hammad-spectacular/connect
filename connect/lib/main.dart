@@ -192,12 +192,22 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
     ];
   }
 
-  void _showToast(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
+  void _showToast(
+    String message, {
+    IconData icon = Icons.check_circle_rounded,
+    Color? color,
+  }) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
       SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
+        content: Row(
+          children: [
+            Icon(icon, size: 18, color: color ?? AppColors.success),
+            const SizedBox(width: 10),
+            Expanded(child: Text(message)),
+          ],
+        ),
       ),
     );
   }
@@ -206,14 +216,23 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
     setState(() {
       if (group.members.contains(currentUser)) {
         group.members.remove(currentUser);
-        _showToast("Left group: ${group.name}");
+        _showToast(
+          'Left ${group.name}',
+          icon: Icons.logout_rounded,
+          color: AppColors.warning,
+        );
+      } else if (group.members.length < group.maxMembers) {
+        group.members.add(currentUser);
+        _showToast(
+          'Joined ${group.name} — say hi in the chat!',
+          icon: Icons.celebration_rounded,
+        );
       } else {
-        if (group.members.length < group.maxMembers) {
-          group.members.add(currentUser);
-          _showToast("Joined group: ${group.name}");
-        } else {
-          _showToast("Group is already full!");
-        }
+        _showToast(
+          'This circle is already full',
+          icon: Icons.lock_outline_rounded,
+          color: AppColors.warning,
+        );
       }
     });
   }
@@ -251,7 +270,10 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
     });
 
     _clearForm();
-    _showToast("Study group created successfully!");
+    _showToast(
+      '“${newGroup.name}” is live — share it to fill the seats.',
+      icon: Icons.rocket_launch_rounded,
+    );
   }
 
   void _clearForm() {
@@ -310,31 +332,59 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
     });
   }
 
-  void _deleteGroup(StudyGroup group) {
-    showDialog(
+  Future<void> _deleteGroup(StudyGroup group) async {
+    final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Delete this group?"),
-        content: const Text(
-            "This action cannot be undone. All members will lose access."),
+      builder: (dialogContext) => AlertDialog(
+        icon: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.danger.withValues(alpha: 0.10),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.delete_forever_rounded,
+            color: AppColors.danger,
+            size: 24,
+          ),
+        ),
+        title: const Text('Delete study circle?'),
+        content: Text(
+          '“${group.name}” and its chat will be removed for all '
+          '${group.members.length} member${group.members.length == 1 ? '' : 's'}. This cannot be undone.',
+        ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text("Cancel"),
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Keep group'),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () {
-              setState(() {
-                _groups.removeWhere((g) => g.id == group.id);
-              });
-              Navigator.pop(ctx);
-              _showToast("Group deleted.");
-            },
-            child: const Text("Delete", style: TextStyle(color: Colors.white)),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete group'),
           ),
         ],
       ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _groups.removeWhere((item) => item.id == group.id);
+      _joinRequests.removeWhere((request) => request.groupId == group.id);
+      if (_activeTab == 2 &&
+          !_groups.any((g) => g.members.contains(currentUser))) {
+        _activeTab = 0;
+      }
+    });
+
+    _showToast(
+      '“${group.name}” deleted',
+      icon: Icons.delete_outline_rounded,
+      color: AppColors.danger,
     );
   }
 
@@ -1339,7 +1389,11 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
 
   void _rejectRequest(JoinRequest request) {
     setState(() => _joinRequests.removeWhere((item) => item.id == request.id));
-    _showToast('Request from ${request.userName} declined.');
+    _showToast(
+      'Request from ${request.userName} declined.',
+      icon: Icons.person_remove_rounded,
+      color: AppColors.danger,
+    );
   }
 }
 
