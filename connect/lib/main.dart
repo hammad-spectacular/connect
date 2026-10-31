@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'login_screen.dart';
 import 'models/study_group.dart';
 import 'widgets/empty_state.dart';
+import 'widgets/gradient_button.dart';
 import 'widgets/group_card.dart';
+import 'widgets/member_avatar.dart';
 import 'widgets/section_header.dart';
 import 'widgets/stats_widgets.dart';
 import 'theme/app_theme.dart';
@@ -366,7 +368,7 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
                         _buildCreateTab(),
                         _buildMyGroupsTab(),
                         _buildOverviewTab(),
-                        _buildAdminTab(isDark, bgCard, textColor),
+                        _buildAdminTab(),
                       ],
                     ),
                   ],
@@ -1105,74 +1107,224 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   // TAB 5: ADMIN PANEL
   // ---------------------------------------------------------------------------
 
-  Widget _buildAdminTab(bool isDark, Color bgCard, Color textColor) {
-    if (_joinRequests.isEmpty) {
-      return _buildEmptyState("No pending join requests to manage.");
-    }
+  Widget _buildAdminTab() {
+    final pending = _joinRequests.length;
 
-    return ListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: _joinRequests.length,
-      itemBuilder: (context, index) {
-        final req = _joinRequests[index];
-        return Card(
-          elevation: 0,
-          margin: const EdgeInsets.only(bottom: 10),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(
-                color:
-                    isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
-          ),
-          child: ListTile(
-            title: Text("${req.userName} requested to join ${req.groupName}"),
-            subtitle: Text("Email: ${req.userEmail}",
-                style: TextStyle(
-                    color:
-                        isDark ? const Color(0xFFA8A29E) : Colors.grey[700])),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.check_circle, color: Colors.green),
-                  onPressed: () {
-                    setState(() {
-                      _joinRequests.removeAt(index);
-                    });
-                    _showToast("Request accepted!");
-                  },
-                ),
-                IconButton(
-                  icon: const Icon(Icons.cancel, color: Colors.red),
-                  onPressed: () {
-                    setState(() {
-                      _joinRequests.removeAt(index);
-                    });
-                    _showToast("Request rejected.");
-                  },
-                ),
-              ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          icon: Icons.admin_panel_settings_rounded,
+          title: 'Join requests',
+          subtitle: pending == 0
+              ? 'You are all caught up — new requests will appear here.'
+              : '$pending classmate${pending == 1 ? '' : 's'} waiting for your decision.',
+          trailing: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+            decoration: BoxDecoration(
+              color: (pending == 0 ? AppColors.success : AppColors.warning)
+                  .withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              border: Border.all(
+                color: (pending == 0 ? AppColors.success : AppColors.warning)
+                    .withValues(alpha: 0.24),
+              ),
+            ),
+            child: Text(
+              pending == 0 ? 'Queue clear' : '$pending pending',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: pending == 0 ? AppColors.success : AppColors.warning,
+              ),
             ),
           ),
-        );
-      },
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        if (_joinRequests.isEmpty)
+          EmptyState(
+            icon: Icons.task_alt_rounded,
+            title: 'All caught up',
+            message:
+                'When someone asks to join a circle you lead, their request lands here for a quick approve or decline.',
+            actionLabel: 'Back to browsing',
+            onAction: () => setState(() => _activeTab = 0),
+          )
+        else
+          for (final request in _joinRequests) _requestCard(request),
+      ],
     );
   }
 
-  Widget _buildEmptyState(String message) {
+  Widget _requestCard(JoinRequest request) {
+    StudyGroup? group;
+    for (final candidate in _groups) {
+      if (candidate.id == request.groupId) {
+        group = candidate;
+        break;
+      }
+    }
+
+    final accent = group == null
+        ? context.brandColor
+        : AppGradients.forDepartment(group.department);
+
     return Container(
-      padding: const EdgeInsets.all(40),
-      alignment: Alignment.center,
-      child: Column(
-        children: [
-          const Icon(Icons.search_off, size: 48, color: Colors.grey),
-          const SizedBox(height: 12),
-          Text(message,
-              style: const TextStyle(color: Colors.grey, fontSize: 14)),
-        ],
+      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: context.cardColor,
+        borderRadius: AppRadii.card,
+        border: Border.all(color: context.borderColor),
+        boxShadow: AppShadows.soft(context),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 560;
+
+          final identity = Row(
+            children: [
+              MemberAvatar(name: request.userName, size: 44),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            request.userName,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Icon(
+                          Icons.verified_rounded,
+                          size: 14,
+                          color: accent,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      request.userEmail,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: context.mutedText,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(AppRadii.pill),
+                      ),
+                      child: Text(
+                        'wants to join ${request.groupName}',
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: accent,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+
+          final actions = Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => _rejectRequest(request),
+                icon: const Icon(Icons.close_rounded, size: 16),
+                label: const Text('Decline'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.danger,
+                  side: BorderSide(
+                    color: AppColors.danger.withValues(alpha: 0.32),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              GradientButton(
+                label: 'Approve',
+                icon: Icons.check_rounded,
+                height: 42,
+                expand: false,
+                onPressed: () => _approveRequest(request),
+              ),
+            ],
+          );
+
+          if (compact) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                identity,
+                const SizedBox(height: AppSpacing.md),
+                Align(alignment: Alignment.centerRight, child: actions),
+              ],
+            );
+          }
+
+          return Row(
+            children: [
+              Expanded(child: identity),
+              const SizedBox(width: 12),
+              actions,
+            ],
+          );
+        },
       ),
     );
+  }
+
+  void _approveRequest(JoinRequest request) {
+    StudyGroup? group;
+    for (final candidate in _groups) {
+      if (candidate.id == request.groupId) {
+        group = candidate;
+        break;
+      }
+    }
+
+    setState(() {
+      _joinRequests.removeWhere((item) => item.id == request.id);
+      if (group != null &&
+          !group.members.contains(request.userName) &&
+          !group.isFull) {
+        group.members.add(request.userName);
+      }
+    });
+
+    _showToast(
+      group == null
+          ? '${request.userName} approved.'
+          : '${request.userName} joined ${group.name}!',
+    );
+  }
+
+  void _rejectRequest(JoinRequest request) {
+    setState(() => _joinRequests.removeWhere((item) => item.id == request.id));
+    _showToast('Request from ${request.userName} declined.');
   }
 }
 
