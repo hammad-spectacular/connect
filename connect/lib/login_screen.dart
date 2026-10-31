@@ -704,11 +704,12 @@ class _AuthCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
-                  "New to Connect?",
+                  'New to Connect?',
                   style: TextStyle(fontSize: 13, color: context.mutedText),
                 ),
                 TextButton(
