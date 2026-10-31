@@ -9,6 +9,7 @@ import 'theme/app_theme.dart';
 import 'theme/theme_scope.dart';
 import 'widgets/ambient_background.dart';
 import 'widgets/brand_mark.dart';
+import 'widgets/create_group_panel.dart';
 import 'widgets/theme_toggle.dart';
 
 void main() {
@@ -89,10 +90,11 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   final _locationController = TextEditingController();
   final _whatsappController = TextEditingController();
   final _descriptionController = TextEditingController();
-  String _formDept = "Software Engineering";
-  final int _formMaxMembers = 6;
-  final DateTime? _formSessionDate = null;
-  final DateTime? _formExpiryDate = null;
+  final _createFormKey = GlobalKey<FormState>();
+  String _formDept = 'Software Engineering';
+  int _formMaxMembers = 6;
+  DateTime? _formSessionDate;
+  DateTime? _formExpiryDate;
 
   // Departments List
   static const List<String> _departments = [
@@ -213,9 +215,8 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   }
 
   void _createGroup() {
-    if (_nameController.text.trim().isEmpty ||
-        _subjectController.text.trim().isEmpty) {
-      _showToast("Please fill in required fields (Name & Subject)");
+    if (!(_createFormKey.currentState?.validate() ?? false)) {
+      _showToast('Please fill in the required fields');
       return;
     }
 
@@ -255,8 +256,53 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
     _locationController.clear();
     _whatsappController.clear();
     _descriptionController.clear();
+    _createFormKey.currentState?.reset();
     setState(() {
-      _formDept = "Software Engineering";
+      _formDept = 'Software Engineering';
+      _formMaxMembers = 6;
+      _formSessionDate = null;
+      _formExpiryDate = null;
+    });
+  }
+
+  String _prettyDate(DateTime? date) {
+    if (date == null) return 'Pick a date';
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
+  }
+
+  Future<void> _pickDate({required bool session}) async {
+    final now = DateTime.now();
+    final initial = session
+        ? (_formSessionDate ?? now.add(const Duration(days: 3)))
+        : (_formExpiryDate ?? now.add(const Duration(days: 2)));
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
+      helpText: session ? 'Session date' : 'Join deadline',
+    );
+    if (picked == null) return;
+    setState(() {
+      if (session) {
+        _formSessionDate = picked;
+      } else {
+        _formExpiryDate = picked;
+      }
     });
   }
 
@@ -316,7 +362,7 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
                       index: _activeTab,
                       children: [
                         _buildBrowseTab(),
-                        _buildCreateTab(isDark, bgCard, textColor),
+                        _buildCreateTab(),
                         _buildMyGroupsTab(isDark, bgCard, textColor),
                         _buildOverviewTab(isDark, bgCard, textColor),
                         _buildAdminTab(isDark, bgCard, textColor),
@@ -857,102 +903,26 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   // TAB 2: CREATE GROUP
   // ---------------------------------------------------------------------------
 
-  Widget _buildCreateTab(bool isDark, Color bgCard, Color textColor) {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-            color: isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              "Create a New Study Group",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _nameController,
-              decoration: const InputDecoration(
-                  labelText: "Group Name *", hintText: "e.g. HCI Exam Prep"),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _subjectController,
-              decoration: const InputDecoration(
-                  labelText: "Subject / Course *",
-                  hintText: "e.g. Human Computer Interaction"),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              value: _formDept,
-              decoration: const InputDecoration(labelText: "Department"),
-              dropdownColor: isDark ? const Color(0xFF1C1917) : Colors.white,
-              items: _departments.where((d) => d != "All").map((d) {
-                return DropdownMenuItem(value: d, child: Text(d));
-              }).toList(),
-              onChanged: (val) {
-                if (val != null) setState(() => _formDept = val);
-              },
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _locationController,
-              decoration: const InputDecoration(
-                  labelText: "Location / Platform",
-                  hintText: "e.g. Library Room 3 / Google Meet"),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _whatsappController,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                  labelText: "WhatsApp Contact Number",
-                  hintText: "03001234567"),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _descriptionController,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: "Description",
-                hintText:
-                    "What will the group focus on? Prerequisites or goals...",
-              ),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: isDark
-                        ? const Color(0xFF3B82F6)
-                        : const Color(0xFF2563EB),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 24, vertical: 12),
-                  ),
-                  onPressed: _createGroup,
-                  child: const Text("Create Group"),
-                ),
-                const SizedBox(width: 12),
-                TextButton(
-                  onPressed: _clearForm,
-                  style: TextButton.styleFrom(
-                    foregroundColor:
-                        isDark ? const Color(0xFFA8A29E) : Colors.grey[700],
-                  ),
-                  child: const Text("Clear Form"),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+  Widget _buildCreateTab() {
+    return CreateGroupPanel(
+      formKey: _createFormKey,
+      nameController: _nameController,
+      subjectController: _subjectController,
+      locationController: _locationController,
+      whatsappController: _whatsappController,
+      descriptionController: _descriptionController,
+      departments:
+          _departments.where((department) => department != 'All').toList(),
+      department: _formDept,
+      onDepartmentChanged: (value) => setState(() => _formDept = value),
+      maxMembers: _formMaxMembers,
+      onMaxMembersChanged: (value) => setState(() => _formMaxMembers = value),
+      sessionDateLabel: _prettyDate(_formSessionDate),
+      expiryDateLabel: _prettyDate(_formExpiryDate),
+      onPickSessionDate: () => _pickDate(session: true),
+      onPickExpiryDate: () => _pickDate(session: false),
+      onCreate: _createGroup,
+      onClear: _clearForm,
     );
   }
 
