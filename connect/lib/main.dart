@@ -904,7 +904,6 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   }
 
   void _openChat(StudyGroup group) {
-    final controller = ThemeScope.of(context);
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ChatScreen(
@@ -913,8 +912,6 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
           groupId: group.id,
           members: group.members,
           currentUser: currentUser,
-          isDarkMode: controller.isDark,
-          onToggleTheme: controller.toggle,
         ),
       ),
     );

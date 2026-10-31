@@ -1,18 +1,15 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 
-// -----------------------------------------------------------------------------
-// CHAT MESSAGE DATA MODEL
-// -----------------------------------------------------------------------------
+import 'theme/app_theme.dart';
+import 'theme/theme_scope.dart';
+import 'widgets/ambient_background.dart';
+import 'widgets/member_avatar.dart';
+import 'widgets/theme_toggle.dart';
 
+/// A single message in a group conversation.
 class ChatMessage {
-  final String id;
-  final String author;
-  final String text;
-  final String time;
-  final String? fileName;
-  final bool isYou;
-
   ChatMessage({
     required this.id,
     required this.author,
@@ -21,21 +18,17 @@ class ChatMessage {
     this.fileName,
     required this.isYou,
   });
+
+  final String id;
+  final String author;
+  final String text;
+  final String time;
+  final String? fileName;
+  final bool isYou;
 }
 
-// -----------------------------------------------------------------------------
-// STANDALONE CHAT ROOM SCREEN
-// -----------------------------------------------------------------------------
-
+/// Standalone group chat room with a member sidebar and rich composer.
 class ChatScreen extends StatefulWidget {
-  final String groupName;
-  final String groupSubject;
-  final String groupId;
-  final List<String> members;
-  final String currentUser;
-  final bool isDarkMode;
-  final VoidCallback onToggleTheme;
-
   const ChatScreen({
     super.key,
     required this.groupName,
@@ -43,9 +36,13 @@ class ChatScreen extends StatefulWidget {
     required this.groupId,
     required this.members,
     required this.currentUser,
-    required this.isDarkMode,
-    required this.onToggleTheme,
   });
+
+  final String groupName;
+  final String groupSubject;
+  final String groupId;
+  final List<String> members;
+  final String currentUser;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -54,108 +51,55 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+
   bool _showEmojiPicker = false;
   String? _attachedFileName;
-
-  // Typing Indicator State
   String? _typingUser;
   Timer? _typingTimer;
   Timer? _simulationTimer;
 
-  // In-Memory Chat Messages History
   late List<ChatMessage> _messages;
 
-  // Vibrant Unique Member Color Palettes
-  static const List<Color> _userColorPaletteLight = [
-    Color(0xFF2563EB), // Vibrant Blue
-    Color(0xFF7C3AED), // Purple
-    Color(0xFF059669), // Emerald Green
-    Color(0xFFD97706), // Amber
-    Color(0xFFDC2626), // Crimson
-    Color(0xFF0891B2), // Teal
-    Color(0xFF4F46E5), // Indigo
-    Color(0xFFE11D48), // Rose
-  ];
-
-  static const List<Color> _userColorPaletteDark = [
-    Color(0xFF60A5FA), // Light Blue
-    Color(0xFFA78BFA), // Light Purple
-    Color(0xFF34D399), // Emerald Green
-    Color(0xFFFBBF24), // Amber
-    Color(0xFFF87171), // Coral Red
-    Color(0xFF22D3EE), // Cyan / Teal
-    Color(0xFF818CF8), // Indigo
-    Color(0xFFFB7185), // Pink
-  ];
-
-  // Common Emojis
   static const List<String> _emojis = [
-    "😀",
-    "😃",
-    "😄",
-    "😁",
-    "😆",
-    "😅",
-    "😂",
-    "🤣",
-    "😊",
-    "😇",
-    "🙂",
-    "🙃",
-    "😉",
-    "😌",
-    "😍",
-    "🥰",
-    "😘",
-    "😗",
-    "😙",
-    "😚",
-    "😋",
-    "😛",
-    "😝",
-    "😜",
-    "🤪",
-    "🤨",
-    "🧐",
-    "🤓",
-    "😎",
-    "🤩",
-    "🥳",
-    "😏",
-    "😒",
-    "😞",
-    "😔",
-    "😟",
-    "😕",
-    "🙁",
-    "☹️",
-    "😣",
-    "👍",
-    "🙌",
-    "👏",
-    "🤝",
-    "🔥",
-    "✨",
-    "💯",
-    "📚",
-    "💡",
-    "📝",
-    "💻",
-    "🚀",
-    "🎉",
-    "❤️",
-    "⭐",
-    "🎯",
-    "⚡",
-    "☕",
-    "🧠",
-    "🎓",
+    '😀',
+    '😄',
+    '😁',
+    '😂',
+    '😊',
+    '🙂',
+    '😉',
+    '😍',
+    '🤓',
+    '😎',
+    '🥳',
+    '🤝',
+    '👍',
+    '🙌',
+    '👏',
+    '🔥',
+    '✨',
+    '💯',
+    '📚',
+    '💡',
+    '📝',
+    '💻',
+    '🚀',
+    '🎉',
+    '❤️',
+    '⭐',
+    '🎯',
+    '⚡',
+    '☕',
+    '🧠',
+    '🎓',
+    '📌',
   ];
 
   @override
   void initState() {
     super.initState();
     _initMockMessages();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
   }
 
   @override
@@ -167,78 +111,70 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
-  /// Get distinct, deterministic color for a person in the group
-  Color _getMemberColor(String name, bool isDark) {
-    final palette = isDark ? _userColorPaletteDark : _userColorPaletteLight;
+  Color _memberColor(String name) {
     final index = widget.members.indexOf(name);
-
-    if (index != -1) {
-      return palette[index % palette.length];
-    }
-
-    final hash = name.codeUnits.fold(0, (sum, char) => sum + char);
-    return palette[hash % palette.length];
+    final gradients = AppGradients.memberAvatars;
+    if (index != -1) return gradients[index % gradients.length].colors.first;
+    final hash = name.codeUnits.fold<int>(0, (sum, unit) => sum + unit);
+    return gradients[hash % gradients.length].colors.first;
   }
 
   void _initMockMessages() {
     _messages = [
       ChatMessage(
-        id: "m1",
-        author: "Sara Khan",
-        text:
-            "Hey everyone! Welcome to the study group chat for ${widget.groupName}.",
-        time: "10:15 AM",
+        id: 'm1',
+        author: 'Sara Khan',
+        text: 'Hey everyone! Welcome to the study group chat for '
+            '${widget.groupName}.',
+        time: '10:15 AM',
         isYou: false,
       ),
       ChatMessage(
-        id: "m2",
-        author: "Bilal Ahmed",
-        text:
-            "Hi Sara! Has anyone started reviewing chapter 4 past paper questions?",
-        time: "10:18 AM",
+        id: 'm2',
+        author: 'Bilal Ahmed',
+        text: 'Hi Sara! Has anyone started reviewing chapter 4 past paper '
+            'questions?',
+        time: '10:18 AM',
         isYou: false,
       ),
       ChatMessage(
-        id: "m3",
+        id: 'm3',
         author: widget.currentUser,
-        text:
-            "Yes, I uploaded the summary notes for usability heuristics earlier.",
-        time: "10:22 AM",
-        fileName: "HCI_Usability_Heuristics_Summary.pdf",
+        text: 'Yes, I uploaded the summary notes for usability heuristics '
+            'earlier.',
+        time: '10:22 AM',
+        fileName: 'HCI_Usability_Heuristics_Summary.pdf',
         isYou: true,
       ),
       ChatMessage(
-        id: "m4",
-        author: "Sara Khan",
-        text:
-            "Awesome! Thanks for sharing. Let's discuss the heuristics assignment at 4 PM today.",
-        time: "10:25 AM",
+        id: 'm4',
+        author: 'Sara Khan',
+        text: "Awesome! Thanks for sharing. Let's discuss the heuristics "
+            'assignment at 4 PM today.',
+        time: '10:25 AM',
         isYou: false,
       ),
     ];
   }
 
-  void _onTextChanged(String text) {
-    if (text.trim().isNotEmpty && _typingUser == null) {
-      // User typing
-    }
+  String _clockNow() {
+    final now = DateTime.now();
+    final hour = now.hour % 12 == 0 ? 12 : now.hour % 12;
+    return '$hour:${now.minute.toString().padLeft(2, '0')} '
+        '${now.hour >= 12 ? 'PM' : 'AM'}';
   }
 
   void _sendMessage() {
     final text = _messageController.text.trim();
     if (text.isEmpty && _attachedFileName == null) return;
 
-    final now = DateTime.now();
-    final timeStr =
-        "${now.hour > 12 ? now.hour - 12 : (now.hour == 0 ? 12 : now.hour)}:${now.minute.toString().padLeft(2, '0')} ${now.hour >= 12 ? 'PM' : 'AM'}";
-
     setState(() {
       _messages.add(
         ChatMessage(
-          id: "m_${DateTime.now().millisecondsSinceEpoch}",
+          id: 'm_${DateTime.now().millisecondsSinceEpoch}',
           author: widget.currentUser,
           text: text,
-          time: timeStr,
+          time: _clockNow(),
           fileName: _attachedFileName,
           isYou: true,
         ),
@@ -249,51 +185,37 @@ class _ChatScreenState extends State<ChatScreen> {
     });
 
     _scrollToBottom();
-
-    // Trigger simulated typing indicator from another group member after sending
-    _simulatePeerTypingAndReply();
+    _simulatePeerReply();
   }
 
-  void _simulatePeerTypingAndReply() {
+  void _simulatePeerReply() {
     _simulationTimer?.cancel();
     _typingTimer?.cancel();
 
-    // Pick another member in the group
     final peerName = widget.members.firstWhere(
-      (m) => m != widget.currentUser,
-      orElse: () => "Sara Khan",
+      (member) => member != widget.currentUser,
+      orElse: () => 'Sara Khan',
     );
 
-    // Show typing indicator after 1.5s
-    _simulationTimer = Timer(const Duration(milliseconds: 1500), () {
+    _simulationTimer = Timer(const Duration(milliseconds: 1400), () {
       if (!mounted) return;
-      setState(() {
-        _typingUser = peerName;
-      });
-
+      setState(() => _typingUser = peerName);
       _scrollToBottom();
 
-      // Peer stops typing and posts a reply after 2.5s
-      _typingTimer = Timer(const Duration(milliseconds: 2500), () {
+      _typingTimer = Timer(const Duration(milliseconds: 2400), () {
         if (!mounted) return;
-
-        final now = DateTime.now();
-        final timeStr =
-            "${now.hour > 12 ? now.hour - 12 : (now.hour == 0 ? 12 : now.hour)}:${now.minute.toString().padLeft(2, '0')} ${now.hour >= 12 ? 'PM' : 'AM'}";
-
         setState(() {
           _typingUser = null;
           _messages.add(
             ChatMessage(
-              id: "m_reply_${DateTime.now().millisecondsSinceEpoch}",
+              id: 'm_reply_${DateTime.now().millisecondsSinceEpoch}',
               author: peerName,
-              text: "Got it! Thanks for the update 👍",
-              time: timeStr,
+              text: 'Got it! See you at the session 👍',
+              time: _clockNow(),
               isYou: false,
             ),
           );
         });
-
         _scrollToBottom();
       });
     });
@@ -304,7 +226,7 @@ class _ChatScreenState extends State<ChatScreen> {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 250),
+          duration: const Duration(milliseconds: 260),
           curve: Curves.easeOut,
         );
       }
@@ -313,475 +235,809 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _attachFile() {
     setState(() {
-      _attachedFileName = "Study_Notes_${DateTime.now().second}.pdf";
+      _attachedFileName = 'Study_Notes_${DateTime.now().second}.pdf';
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text("Attached file: $_attachedFileName"),
-        duration: const Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-      ),
+      SnackBar(content: Text('Attached $_attachedFileName')),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = widget.isDarkMode;
-    final bgCard = Theme.of(context).cardColor;
-    final textColor = Theme.of(context).colorScheme.onSurface;
-    final primaryColor = Theme.of(context).colorScheme.primary;
+    final controller = ThemeScope.of(context);
 
-    return AnimatedTheme(
-      data: Theme.of(context),
-      duration: const Duration(milliseconds: 200),
-      child: Scaffold(
-        appBar: AppBar(
-          elevation: 0,
-          backgroundColor: bgCard,
-          foregroundColor: textColor,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => Navigator.pop(context),
-            tooltip: "Back to Dashboard",
-          ),
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: AmbientBackground(
+        intensity: 0.7,
+        child: SafeArea(
+          child: Column(
             children: [
-              Text(
-                widget.groupName,
-                style:
-                    const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-              Text(
-                "${widget.groupSubject} • Group ID: ${widget.groupId}",
-                style: TextStyle(
-                  fontSize: 11,
-                  color: isDark ? const Color(0xFFA8A29E) : Colors.grey[600],
+              _buildHeader(context),
+              Expanded(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1000),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final wide = constraints.maxWidth > 820;
+
+                        return Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                children: [
+                                  Expanded(child: _buildMessages(context)),
+                                  if (_typingUser != null)
+                                    _TypingIndicator(
+                                      name: _typingUser!,
+                                      color: _memberColor(_typingUser!),
+                                    ),
+                                  if (_attachedFileName != null)
+                                    _buildAttachmentBanner(context),
+                                  if (_showEmojiPicker)
+                                    _buildEmojiPicker(context),
+                                  _buildComposer(context),
+                                ],
+                              ),
+                            ),
+                            if (wide)
+                              _MemberSidebar(
+                                members: widget.members,
+                                currentUser: widget.currentUser,
+                                colorFor: _memberColor,
+                                memberCount: widget.members.length,
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
-          actions: [
-            IconButton(
-              icon: Text(isDark ? "☀️" : "🌙",
-                  style: const TextStyle(fontSize: 18)),
-              onPressed: widget.onToggleTheme,
-              tooltip: "Toggle Theme",
-            ),
-            const SizedBox(width: 8),
-          ],
         ),
-        body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final isWide = constraints.maxWidth > 750;
+      ),
+      floatingActionButton: MediaQuery.sizeOf(context).width <= 820
+          ? FloatingActionButton.small(
+              backgroundColor: context.cardColor,
+              foregroundColor: context.brandColor,
+              elevation: 0,
+              tooltip: 'Group members',
+              onPressed: () => _showMembersSheet(
+                context,
+                controller.isDark,
+              ),
+              child: const Icon(Icons.people_alt_rounded),
+            )
+          : null,
+    );
+  }
 
-              return Row(
-                children: [
-                  // MAIN CHAT AREA
-                  Expanded(
-                    child: Column(
-                      children: [
-                        // Messages Stream
-                        Expanded(
-                          child: _messages.isEmpty
-                              ? const Center(
-                                  child: Text(
-                                    "No messages yet. Start the conversation!",
-                                    style: TextStyle(color: Colors.grey),
-                                  ),
-                                )
-                              : ListView.builder(
-                                  controller: _scrollController,
-                                  padding: const EdgeInsets.all(16),
-                                  itemCount: _messages.length,
-                                  itemBuilder: (context, index) {
-                                    return _buildMessageBubble(
-                                        _messages[index], isDark, textColor);
-                                  },
-                                ),
-                        ),
-
-                        // TYPING INDICATOR BANNER
-                        if (_typingUser != null)
-                          Builder(builder: (context) {
-                            final typingColor =
-                                _getMemberColor(_typingUser!, isDark);
-                            return Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 18, vertical: 8),
-                              alignment: Alignment.centerLeft,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  SizedBox(
-                                    width: 12,
-                                    height: 12,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: typingColor,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    "$_typingUser is typing...",
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontStyle: FontStyle.italic,
-                                      fontWeight: FontWeight.bold,
-                                      color: typingColor,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }),
-
-                        // File Attachment Banner
-                        if (_attachedFileName != null)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 8),
-                            margin: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? const Color(0xFF1E3A5F)
-                                  : const Color(0xFFEFF6FF),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                  color: primaryColor.withOpacity(0.3)),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.picture_as_pdf,
-                                    size: 18, color: Color(0xFF2563EB)),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    _attachedFileName!,
-                                    style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                GestureDetector(
-                                  onTap: () =>
-                                      setState(() => _attachedFileName = null),
-                                  child: const Icon(Icons.close,
-                                      size: 16, color: Colors.red),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                        // Emoji Picker Sheet
-                        if (_showEmojiPicker)
-                          Container(
-                            height: 180,
-                            color: bgCard,
-                            padding: const EdgeInsets.all(8),
-                            child: GridView.builder(
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 10,
-                                mainAxisSpacing: 4,
-                                crossAxisSpacing: 4,
-                              ),
-                              itemCount: _emojis.length,
-                              itemBuilder: (context, index) {
-                                return GestureDetector(
-                                  onTap: () {
-                                    _messageController.text += _emojis[index];
-                                  },
-                                  child: Center(
-                                    child: Text(_emojis[index],
-                                        style: const TextStyle(fontSize: 20)),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-
-                        // Input Bar
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: bgCard,
-                            border: Border(
-                              top: BorderSide(
-                                color: isDark
-                                    ? const Color(0xFF292524)
-                                    : const Color(0xFFE7E5E0),
-                              ),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              IconButton(
-                                icon: Icon(
-                                  _showEmojiPicker
-                                      ? Icons.keyboard
-                                      : Icons.sentiment_satisfied_alt,
-                                  color: isDark
-                                      ? const Color(0xFFA8A29E)
-                                      : Colors.grey[700],
-                                ),
-                                onPressed: () {
-                                  setState(() {
-                                    _showEmojiPicker = !_showEmojiPicker;
-                                  });
-                                },
-                                tooltip: "Emoji Picker",
-                              ),
-                              IconButton(
-                                icon: Icon(
-                                  Icons.attach_file,
-                                  color: isDark
-                                      ? const Color(0xFFA8A29E)
-                                      : Colors.grey[700],
-                                ),
-                                onPressed: _attachFile,
-                                tooltip: "Attach File",
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: TextField(
-                                  controller: _messageController,
-                                  onChanged: _onTextChanged,
-                                  onSubmitted: (_) => _sendMessage(),
-                                  decoration: InputDecoration(
-                                    hintText: "Type a message...",
-                                    filled: true,
-                                    fillColor: isDark
-                                        ? const Color(0xFF0C0A09)
-                                        : const Color(0xFFF7F5F0),
-                                    contentPadding: const EdgeInsets.symmetric(
-                                        horizontal: 14, vertical: 10),
-                                    enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(20),
-                                      borderSide: BorderSide(
-                                        color: isDark
-                                            ? const Color(0xFF292524)
-                                            : const Color(0xFFD6D3CE),
-                                      ),
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(20),
-                                      borderSide: BorderSide(
-                                          color: primaryColor, width: 1.5),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              CircleAvatar(
-                                radius: 20,
-                                backgroundColor: primaryColor,
-                                child: IconButton(
-                                  icon: const Icon(Icons.send,
-                                      size: 18, color: Colors.white),
-                                  onPressed: _sendMessage,
-                                  tooltip: "Send Message",
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+  Widget _buildHeader(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: context.cardColor.withValues(alpha: 0.82),
+        borderRadius: BorderRadius.circular(AppRadii.lg),
+        border: Border.all(color: context.borderColor),
+        boxShadow: AppShadows.soft(context),
+      ),
+      child: Row(
+        children: [
+          _CircleButton(
+            icon: Icons.arrow_back_rounded,
+            tooltip: 'Back to dashboard',
+            onTap: () => Navigator.of(context).pop(),
+          ),
+          const SizedBox(width: 10),
+          Container(
+            width: 42,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              gradient: AppGradients.brand,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: const Icon(
+              Icons.forum_rounded,
+              size: 20,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.groupName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
                   ),
-
-                  // SIDEBAR: MEMBERS LIST (Desktop / Wide screen)
-                  if (isWide)
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
                     Container(
-                      width: 250,
-                      decoration: BoxDecoration(
-                        color: bgCard,
-                        border: Border(
-                          left: BorderSide(
-                            color: isDark
-                                ? const Color(0xFF292524)
-                                : const Color(0xFFE7E5E0),
-                          ),
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(
+                        color: AppColors.success,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        '${widget.groupSubject}  ·  ${widget.members.length} members',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: context.mutedText,
                         ),
                       ),
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.people_alt,
-                                  size: 18, color: Color(0xFF2563EB)),
-                              const SizedBox(width: 8),
-                              Text(
-                                "Group Members (${widget.members.length})",
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.bold, fontSize: 13),
-                              ),
-                            ],
-                          ),
-                          const Divider(height: 20),
-                          Expanded(
-                            child: ListView.builder(
-                              itemCount: widget.members.length,
-                              itemBuilder: (context, index) {
-                                final member = widget.members[index];
-                                final isYou = member == widget.currentUser;
-                                final memberColor =
-                                    _getMemberColor(member, isDark);
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const ThemeToggle(compact: true),
+        ],
+      ),
+    );
+  }
 
-                                return Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 6.0),
-                                  child: Row(
-                                    children: [
-                                      Stack(
-                                        children: [
-                                          CircleAvatar(
-                                            radius: 14,
-                                            backgroundColor: memberColor,
-                                            child: Text(
-                                              member.substring(0, 1),
-                                              style: const TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.bold,
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                          ),
-                                          Positioned(
-                                            right: 0,
-                                            bottom: 0,
-                                            child: Container(
-                                              width: 8,
-                                              height: 8,
-                                              decoration: BoxDecoration(
-                                                color: Colors.green,
-                                                shape: BoxShape.circle,
-                                                border: Border.all(
-                                                    color: bgCard, width: 1.5),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Text(
-                                          isYou ? "$member (You)" : member,
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.bold,
-                                            color: memberColor,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
+  Widget _buildMessages(BuildContext context) {
+    if (_messages.isEmpty) {
+      return Center(
+        child: Text(
+          'No messages yet — start the conversation.',
+          style: TextStyle(color: context.mutedText, fontSize: 13),
+        ),
+      );
+    }
+
+    return ListView.builder(
+      controller: _scrollController,
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+      itemCount: _messages.length + 1,
+      itemBuilder: (context, index) {
+        if (index == 0) return const _DayDivider(label: 'Today');
+        return _buildMessageBubble(context, _messages[index - 1]);
+      },
+    );
+  }
+
+  Widget _buildMessageBubble(BuildContext context, ChatMessage message) {
+    final color = _memberColor(message.author);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment:
+            message.isYou ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!message.isYou) ...[
+                MemberAvatar(name: message.author, size: 22),
+                const SizedBox(width: 7),
+              ],
+              Text(
+                message.isYou ? 'You' : message.author,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: message.isYou ? context.brandColor : color,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                message.time,
+                style: TextStyle(fontSize: 9.5, color: context.mutedText),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * 0.72,
+            ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              decoration: BoxDecoration(
+                gradient: message.isYou ? AppGradients.brand : null,
+                color: message.isYou ? null : context.cardColor,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(message.isYou ? 16 : 4),
+                  topRight: Radius.circular(message.isYou ? 4 : 16),
+                  bottomLeft: const Radius.circular(16),
+                  bottomRight: const Radius.circular(16),
+                ),
+                border: message.isYou
+                    ? null
+                    : Border.all(color: context.borderColor),
+                boxShadow: message.isYou
+                    ? [
+                        BoxShadow(
+                          color: AppColors.primary.withValues(alpha: 0.20),
+                          blurRadius: 14,
+                          offset: const Offset(0, 6),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (message.text.isNotEmpty)
+                    Text(
+                      message.text,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.45,
+                        color:
+                            message.isYou ? Colors.white : context.titleColor,
+                      ),
+                    ),
+                  if (message.fileName != null) ...[
+                    if (message.text.isNotEmpty) const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: message.isYou
+                            ? Colors.white.withValues(alpha: 0.16)
+                            : color.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(AppRadii.sm),
+                        border: Border.all(
+                          color: message.isYou
+                              ? Colors.white.withValues(alpha: 0.28)
+                              : color.withValues(alpha: 0.24),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.picture_as_pdf_rounded,
+                            size: 16,
+                            color: message.isYou ? Colors.white : color,
+                          ),
+                          const SizedBox(width: 7),
+                          Flexible(
+                            child: Text(
+                              message.fileName!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: message.isYou ? Colors.white : color,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
+                  ],
                 ],
-              );
-            },
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
 
-  Widget _buildMessageBubble(ChatMessage msg, bool isDark, Color textColor) {
-    final memberColor = _getMemberColor(msg.author, isDark);
-
+  Widget _buildAttachmentBanner(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment:
-            msg.isYou ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: context.brandColor.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(
+          color: context.brandColor.withValues(alpha: 0.24),
+        ),
+      ),
+      child: Row(
         children: [
-          // NAME ON TOP OF MESSAGE
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                msg.isYou ? "${msg.author} (You)" : msg.author,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: memberColor,
+          Icon(
+            Icons.picture_as_pdf_rounded,
+            size: 18,
+            color: context.brandColor,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _attachedFileName!,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          InkWell(
+            borderRadius: BorderRadius.circular(99),
+            onTap: () => setState(() => _attachedFileName = null),
+            child: const Padding(
+              padding: EdgeInsets.all(4),
+              child: Icon(
+                Icons.close_rounded,
+                size: 16,
+                color: AppColors.danger,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmojiPicker(BuildContext context) {
+    return Container(
+      height: 170,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: context.cardColor,
+        borderRadius: BorderRadius.circular(AppRadii.lg),
+        border: Border.all(color: context.borderColor),
+      ),
+      child: GridView.builder(
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 8,
+          mainAxisSpacing: 4,
+          crossAxisSpacing: 4,
+        ),
+        itemCount: _emojis.length,
+        itemBuilder: (context, index) {
+          final emoji = _emojis[index];
+          return InkWell(
+            borderRadius: BorderRadius.circular(AppRadii.sm),
+            onTap: () => setState(() {
+              _messageController.text += emoji;
+              _messageController.selection = TextSelection.fromPosition(
+                TextPosition(offset: _messageController.text.length),
+              );
+            }),
+            child: Center(
+              child: Text(emoji, style: const TextStyle(fontSize: 20)),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildComposer(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: context.cardColor,
+        borderRadius: BorderRadius.circular(AppRadii.lg),
+        border: Border.all(color: context.borderColor),
+        boxShadow: AppShadows.soft(context),
+      ),
+      child: Row(
+        children: [
+          _CircleButton(
+            icon: _showEmojiPicker
+                ? Icons.keyboard_rounded
+                : Icons.sentiment_satisfied_alt_rounded,
+            tooltip: 'Emoji',
+            onTap: () => setState(() => _showEmojiPicker = !_showEmojiPicker),
+          ),
+          const SizedBox(width: 4),
+          _CircleButton(
+            icon: Icons.attach_file_rounded,
+            tooltip: 'Attach file',
+            onTap: _attachFile,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: TextField(
+              controller: _messageController,
+              onSubmitted: (_) => _sendMessage(),
+              textCapitalization: TextCapitalization.sentences,
+              style: const TextStyle(fontSize: 13.5),
+              decoration: InputDecoration(
+                hintText: 'Message ${widget.groupName.split(' ').first}…',
+                filled: true,
+                fillColor: context.subtleFill.withValues(alpha: 0.6),
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                  borderSide: BorderSide(color: context.borderColor),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                  borderSide: BorderSide(
+                    color: context.brandColor,
+                    width: 1.4,
+                  ),
                 ),
               ),
-              const SizedBox(width: 6),
+            ),
+          ),
+          const SizedBox(width: 8),
+          InkWell(
+            borderRadius: BorderRadius.circular(99),
+            onTap: _sendMessage,
+            child: Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                gradient: AppGradients.brand,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.3),
+                    blurRadius: 12,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.send_rounded,
+                size: 18,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showMembersSheet(BuildContext context, bool isDark) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: context.cardColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 36,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: context.borderColor,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+                Text(
+                  '${widget.members.length} members',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                for (final member in widget.members)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: MemberAvatar(
+                      name: member,
+                      size: 38,
+                      showOnlineDot: true,
+                    ),
+                    title: Text(
+                      member == widget.currentUser ? '$member (You)' : member,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: Text(
+                      member == widget.currentUser ? 'Online now' : 'Active',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: context.mutedText,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _CircleButton extends StatelessWidget {
+  const _CircleButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(99),
+        onTap: onTap,
+        child: Container(
+          width: 38,
+          height: 38,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: context.subtleFill,
+            shape: BoxShape.circle,
+            border: Border.all(color: context.borderColor),
+          ),
+          child: Icon(icon, size: 18, color: context.mutedText),
+        ),
+      ),
+    );
+  }
+}
+
+class _DayDivider extends StatelessWidget {
+  const _DayDivider({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        children: [
+          Expanded(child: Divider(color: context.borderColor)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              label.toUpperCase(),
+              style: TextStyle(
+                fontSize: 9.5,
+                letterSpacing: 1.2,
+                fontWeight: FontWeight.w700,
+                color: context.mutedText,
+              ),
+            ),
+          ),
+          Expanded(child: Divider(color: context.borderColor)),
+        ],
+      ),
+    );
+  }
+}
+
+class _TypingIndicator extends StatelessWidget {
+  const _TypingIndicator({required this.name, required this.color});
+
+  final String name;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(22, 0, 22, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _TypingDots(color: color),
+          const SizedBox(width: 8),
+          Text(
+            '$name is typing',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TypingDots extends StatefulWidget {
+  const _TypingDots({required this.color});
+
+  final Color color;
+
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(3, (index) {
+            final phase = (_controller.value * 3 - index).clamp(0.0, 1.0);
+            final opacity =
+                0.3 + 0.7 * (phase < 0.5 ? phase * 2 : (1 - phase) * 2);
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 1.5),
+              child: Container(
+                width: 5,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: widget.color.withValues(alpha: opacity),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            );
+          }),
+        );
+      },
+    );
+  }
+}
+
+class _MemberSidebar extends StatelessWidget {
+  const _MemberSidebar({
+    required this.members,
+    required this.currentUser,
+    required this.colorFor,
+    required this.memberCount,
+  });
+
+  final List<String> members;
+  final String currentUser;
+  final Color Function(String) colorFor;
+  final int memberCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 254,
+      margin: const EdgeInsets.fromLTRB(0, 8, 16, 14),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: context.cardColor.withValues(alpha: 0.85),
+        borderRadius: AppRadii.card,
+        border: Border.all(color: context.borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.people_alt_rounded,
+                size: 17,
+                color: context.brandColor,
+              ),
+              const SizedBox(width: 7),
               Text(
-                msg.time,
+                'In this circle',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '$memberCount',
                 style: TextStyle(
-                  fontSize: 10,
-                  color: isDark ? const Color(0xFFA8A29E) : Colors.grey[600],
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: context.mutedText,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
-
-          // MESSAGE BUBBLE & FILE ATTACHMENTS WITH UNIQUE MEMBER COLOR
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: memberColor.withOpacity(isDark ? 0.15 : 0.08),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: memberColor.withOpacity(0.35),
-                width: 1.2,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (msg.text.isNotEmpty)
-                  Text(
-                    msg.text,
-                    style: TextStyle(fontSize: 13, color: textColor),
-                  ),
-                if (msg.fileName != null) ...[
-                  if (msg.text.isNotEmpty) const SizedBox(height: 8),
-
-                  // FILE CARD WITH PERSON'S COLOR
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: memberColor.withOpacity(isDark ? 0.25 : 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: memberColor.withOpacity(0.4)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.picture_as_pdf,
-                            size: 18, color: memberColor),
-                        const SizedBox(width: 8),
-                        Text(
-                          msg.fileName!,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: memberColor,
-                          ),
+          const SizedBox(height: AppSpacing.md),
+          Divider(color: context.borderColor),
+          const SizedBox(height: AppSpacing.sm),
+          Expanded(
+            child: ListView.builder(
+              itemCount: members.length,
+              itemBuilder: (context, index) {
+                final member = members[index];
+                final isYou = member == currentUser;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  child: Row(
+                    children: [
+                      MemberAvatar(
+                        name: member,
+                        size: 32,
+                        showOnlineDot: true,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              member,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: colorFor(member),
+                              ),
+                            ),
+                            Text(
+                              isYou ? 'You · online' : 'Active now',
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: context.mutedText,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
-              ],
+                );
+              },
+            ),
+          ),
+          Divider(color: context.borderColor),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Messages are demo data and stay on this device.',
+            style: TextStyle(
+              fontSize: 10,
+              height: 1.45,
+              color: context.mutedText,
             ),
           ),
         ],
