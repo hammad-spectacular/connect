@@ -4,6 +4,7 @@ import 'chat.dart';
 import 'login_screen.dart';
 import 'models/study_group.dart';
 import 'widgets/empty_state.dart';
+import 'widgets/fade_slide_in.dart';
 import 'widgets/gradient_button.dart';
 import 'widgets/group_card.dart';
 import 'widgets/member_avatar.dart';
@@ -388,6 +389,22 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
     );
   }
 
+  Widget _buildActiveTab() {
+    switch (_activeTab) {
+      case 1:
+        return _buildCreateTab();
+      case 2:
+        return _buildMyGroupsTab();
+      case 3:
+        return _buildOverviewTab();
+      case 4:
+        return _buildAdminTab();
+      case 0:
+      default:
+        return _buildBrowseTab();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
@@ -406,21 +423,41 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildHeader(isDark),
+                    FadeSlideIn(child: _buildHeader(isDark)),
                     const SizedBox(height: 20),
-                    _buildGreetingHero(isDark),
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 80),
+                      child: _buildGreetingHero(isDark),
+                    ),
                     const SizedBox(height: 22),
-                    _buildCategoryNav(isDark),
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 150),
+                      child: _buildCategoryNav(isDark),
+                    ),
                     const SizedBox(height: 24),
-                    IndexedStack(
-                      index: _activeTab,
-                      children: [
-                        _buildBrowseTab(),
-                        _buildCreateTab(),
-                        _buildMyGroupsTab(),
-                        _buildOverviewTab(),
-                        _buildAdminTab(),
-                      ],
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 220),
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 240),
+                        switchInCurve: Curves.easeOut,
+                        switchOutCurve: Curves.easeIn,
+                        transitionBuilder: (child, animation) {
+                          return FadeTransition(
+                            opacity: animation,
+                            child: SlideTransition(
+                              position: Tween<Offset>(
+                                begin: const Offset(0, 0.02),
+                                end: Offset.zero,
+                              ).animate(animation),
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: KeyedSubtree(
+                          key: ValueKey<int>(_activeTab),
+                          child: _buildActiveTab(),
+                        ),
+                      ),
                     ),
                   ],
                 ),
