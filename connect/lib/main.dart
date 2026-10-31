@@ -5,6 +5,7 @@ import 'models/study_group.dart';
 import 'widgets/empty_state.dart';
 import 'widgets/group_card.dart';
 import 'widgets/section_header.dart';
+import 'widgets/stats_widgets.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_scope.dart';
 import 'widgets/ambient_background.dart';
@@ -364,7 +365,7 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
                         _buildBrowseTab(),
                         _buildCreateTab(),
                         _buildMyGroupsTab(),
-                        _buildOverviewTab(isDark, bgCard, textColor),
+                        _buildOverviewTab(),
                         _buildAdminTab(isDark, bgCard, textColor),
                       ],
                     ),
@@ -984,112 +985,119 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   // TAB 4: OVERVIEW / STATS
   // ---------------------------------------------------------------------------
 
-  Widget _buildOverviewTab(bool isDark, Color bgCard, Color textColor) {
-    final totalGroups = _groups.length;
-    int totalMembers = 0;
-    int openSpots = 0;
-
-    for (var g in _groups) {
-      totalMembers += g.members.length;
-      openSpots += (g.maxMembers - g.members.length);
-    }
+  Widget _buildOverviewTab() {
+    final totalMembers =
+        _groups.fold<int>(0, (sum, group) => sum + group.members.length);
+    final openSpots =
+        _groups.fold<int>(0, (sum, group) => sum + group.spotsLeft);
+    final departmentCounts = {
+      for (final department in _departments.where((d) => d != 'All'))
+        department:
+            _groups.where((group) => group.department == department).length,
+    };
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-                child: _statCard("Total Groups", "$totalGroups",
-                    isDark ? const Color(0xFF93C5FD) : Colors.blue, isDark)),
-            const SizedBox(width: 10),
-            Expanded(
-                child: _statCard("Total Members", "$totalMembers",
-                    isDark ? const Color(0xFFA78BFA) : Colors.purple, isDark)),
-            const SizedBox(width: 10),
-            Expanded(
-                child: _statCard("Open Spots", "$openSpots",
-                    isDark ? const Color(0xFF86EFAC) : Colors.green, isDark)),
-          ],
+        const SectionHeader(
+          icon: Icons.insights_rounded,
+          title: 'Your activity snapshot',
+          subtitle: 'See how your study network is growing this semester.',
         ),
-        const SizedBox(height: 20),
-        Card(
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(
-                color:
-                    isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
+        const SizedBox(height: AppSpacing.lg),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 840
+                ? 4
+                : constraints.maxWidth >= 520
+                    ? 2
+                    : 1;
+            const spacing = AppSpacing.md;
+            final width =
+                (constraints.maxWidth - spacing * (columns - 1)) / columns;
+
+            return Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
+              children: [
+                SizedBox(
+                  width: width,
+                  child: StatTile(
+                    icon: Icons.groups_2_rounded,
+                    label: 'Study groups',
+                    value: _groups.length,
+                    accent: context.brandColor,
+                    caption:
+                        'Across ${departmentCounts.values.where((c) => c > 0).length} departments',
+                  ),
+                ),
+                SizedBox(
+                  width: width,
+                  child: StatTile(
+                    icon: Icons.people_alt_rounded,
+                    label: 'Total members',
+                    value: totalMembers,
+                    accent: AppColors.violet,
+                    caption: 'Classmates connected',
+                  ),
+                ),
+                SizedBox(
+                  width: width,
+                  child: StatTile(
+                    icon: Icons.event_seat_outlined,
+                    label: 'Open seats',
+                    value: openSpots,
+                    accent: AppColors.success,
+                    caption: 'Room for more voices',
+                  ),
+                ),
+                SizedBox(
+                  width: width,
+                  child: StatTile(
+                    icon: Icons.pending_actions_rounded,
+                    label: 'Pending requests',
+                    value: _joinRequests.length,
+                    accent: AppColors.warning,
+                    caption: _joinRequests.isEmpty
+                        ? 'Queue is clear'
+                        : 'Waiting for your review',
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 860;
+            final mix = DepartmentMix(
+              entries: departmentCounts,
+              total: _groups.length,
+            );
+            final sessions = UpcomingSessions(groups: _groups);
+
+            if (!wide) {
+              return Column(
+                children: [
+                  mix,
+                  const SizedBox(height: AppSpacing.md),
+                  sessions,
+                ],
+              );
+            }
+
+            return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text("Department Breakdown",
-                    style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                const SizedBox(height: 12),
-                ..._departments.where((d) => d != "All").map((dept) {
-                  final count =
-                      _groups.where((g) => g.department == dept).length;
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6.0),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                            width: 150,
-                            child: Text(dept,
-                                style: const TextStyle(fontSize: 12))),
-                        Expanded(
-                          child: LinearProgressIndicator(
-                            value: totalGroups > 0 ? count / totalGroups : 0,
-                            backgroundColor: isDark
-                                ? const Color(0xFF292524)
-                                : Colors.grey.withOpacity(0.2),
-                            color: isDark
-                                ? const Color(0xFF3B82F6)
-                                : const Color(0xFF2563EB),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Text("$count",
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold, fontSize: 12)),
-                      ],
-                    ),
-                  );
-                }),
+                Expanded(child: mix),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(child: sessions),
               ],
-            ),
-          ),
+            );
+          },
         ),
       ],
-    );
-  }
-
-  Widget _statCard(String label, String value, Color color, bool isDark) {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-            color: isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            Text(value,
-                style: TextStyle(
-                    fontSize: 28, fontWeight: FontWeight.bold, color: color)),
-            const SizedBox(height: 4),
-            Text(label,
-                style: TextStyle(
-                    fontSize: 11,
-                    color: isDark ? const Color(0xFFA8A29E) : Colors.grey)),
-          ],
-        ),
-      ),
     );
   }
 
