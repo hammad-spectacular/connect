@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'login_screen.dart';
 import 'models/study_group.dart';
+import 'widgets/empty_state.dart';
 import 'widgets/group_card.dart';
+import 'widgets/section_header.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_scope.dart';
 import 'widgets/ambient_background.dart';
@@ -313,7 +315,7 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
                     IndexedStack(
                       index: _activeTab,
                       children: [
-                        _buildBrowseTab(isDark, bgCard, textColor),
+                        _buildBrowseTab(),
                         _buildCreateTab(isDark, bgCard, textColor),
                         _buildMyGroupsTab(isDark, bgCard, textColor),
                         _buildOverviewTab(isDark, bgCard, textColor),
@@ -684,100 +686,155 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   // TAB 1: BROWSE GROUPS
   // ---------------------------------------------------------------------------
 
-  Widget _buildBrowseTab(bool isDark, Color bgCard, Color textColor) {
-    // Filter groups
+  Widget _buildBrowseTab() {
     final filtered = _groups.where((g) {
       final matchesDept =
-          _selectedDepartment == "All" || g.department == _selectedDepartment;
-      final matchesSearch = _searchQuery.isEmpty ||
-          g.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          g.subject.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          g.department.toLowerCase().contains(_searchQuery.toLowerCase());
+          _selectedDepartment == 'All' || g.department == _selectedDepartment;
+      final query = _searchQuery.toLowerCase();
+      final matchesSearch = query.isEmpty ||
+          g.name.toLowerCase().contains(query) ||
+          g.subject.toLowerCase().contains(query) ||
+          g.department.toLowerCase().contains(query);
       return matchesDept && matchesSearch;
     }).toList();
+
+    final hasFilters =
+        _selectedDepartment != 'All' || _searchQuery.trim().isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Search bar
-        TextField(
-          onChanged: (val) => setState(() => _searchQuery = val),
-          decoration: InputDecoration(
-            hintText: "Search subject, topic or department...",
-            prefixIcon: const Icon(Icons.search),
-            filled: true,
-            fillColor: bgCard,
-            contentPadding: const EdgeInsets.all(12),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(
-                  color: isDark
-                      ? const Color(0xFF292524)
-                      : const Color(0xFFD6D3CE)),
+        SectionHeader(
+          icon: Icons.explore_rounded,
+          title: 'Discover study circles',
+          subtitle: 'Join a group that matches your course and schedule.',
+          trailing: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+            decoration: BoxDecoration(
+              color: context.brandColor.withValues(alpha: 0.09),
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              border: Border.all(
+                color: context.brandColor.withValues(alpha: 0.18),
+              ),
             ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(
-                  color: isDark
-                      ? const Color(0xFF3B82F6)
-                      : const Color(0xFF2563EB),
-                  width: 1.5),
+            child: Text(
+              '${filtered.length} result${filtered.length == 1 ? '' : 's'}',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: context.brandColor,
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 12),
-
-        // Department Chips
+        const SizedBox(height: AppSpacing.lg),
+        TextField(
+          onChanged: (value) => setState(() => _searchQuery = value),
+          style: const TextStyle(fontSize: 14),
+          decoration: InputDecoration(
+            hintText: 'Search subject, topic or department…',
+            prefixIcon: const Icon(Icons.search_rounded, size: 20),
+            suffixIcon: _searchQuery.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Clear search',
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    onPressed: () => setState(() => _searchQuery = ''),
+                  ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
           child: Row(
-            children: _departments.map((dept) {
-              final isSelected = _selectedDepartment == dept;
-              return Padding(
-                padding: const EdgeInsets.only(right: 6.0),
-                child: ChoiceChip(
-                  label: Text(dept,
-                      style: TextStyle(
-                          fontSize: 11,
-                          color: isSelected ? Colors.white : textColor)),
-                  selected: isSelected,
-                  selectedColor: isDark
-                      ? const Color(0xFF3B82F6)
-                      : const Color(0xFF2563EB),
-                  backgroundColor: isDark
-                      ? const Color(0xFF1C1917)
-                      : const Color(0xFFFFFFFF),
-                  side: BorderSide(
-                    color: isSelected
-                        ? (isDark
-                            ? const Color(0xFF3B82F6)
-                            : const Color(0xFF2563EB))
-                        : (isDark
-                            ? const Color(0xFF292524)
-                            : const Color(0xFFE7E5E0)),
+            children: [
+              for (var i = 0; i < _departments.length; i++) ...[
+                _DeptFilter(
+                  label: _departments[i],
+                  count: _departments[i] == 'All'
+                      ? _groups.length
+                      : _groups
+                          .where((g) => g.department == _departments[i])
+                          .length,
+                  selected: _selectedDepartment == _departments[i],
+                  onTap: () => setState(
+                    () => _selectedDepartment = _departments[i],
                   ),
-                  onSelected: (selected) {
-                    if (selected) setState(() => _selectedDepartment = dept);
-                  },
                 ),
-              );
-            }).toList(),
+                if (i != _departments.length - 1) const SizedBox(width: 8),
+              ],
+            ],
           ),
         ),
-        const SizedBox(height: 16),
-
-        // Groups list
-        filtered.isEmpty
-            ? _buildEmptyState("No study groups found matching your criteria.")
-            : ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: filtered.length,
-                itemBuilder: (context, index) {
-                  return _groupCard(filtered[index]);
-                },
-              ),
+        const SizedBox(height: AppSpacing.lg),
+        if (hasFilters)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                Text(
+                  _selectedDepartment == 'All'
+                      ? 'Search results'
+                      : '$_selectedDepartment groups',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: context.mutedText,
+                  ),
+                ),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: () => setState(() {
+                    _selectedDepartment = 'All';
+                    _searchQuery = '';
+                  }),
+                  icon: const Icon(Icons.restart_alt_rounded, size: 16),
+                  label: const Text('Reset filters'),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (filtered.isEmpty)
+          EmptyState(
+            icon: Icons.search_off_rounded,
+            title: 'No circles match yet',
+            message: _searchQuery.isNotEmpty
+                ? 'Nothing matches “$_searchQuery”. Try a different subject or clear your filters.'
+                : 'No groups in $_selectedDepartment yet. Be the first to start one.',
+            actionLabel: 'Create a group',
+            onAction: () => setState(() => _activeTab = 1),
+          )
+        else
+          _groupLayout(filtered),
       ],
+    );
+  }
+
+  Widget _groupLayout(List<StudyGroup> groups) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 860) {
+          return Column(
+            children: [for (final group in groups) _groupCard(group)],
+          );
+        }
+
+        final width = (constraints.maxWidth - 14) / 2;
+        return Wrap(
+          spacing: 14,
+          runSpacing: 14,
+          children: [
+            for (final group in groups)
+              SizedBox(width: width, child: _groupCard(group)),
+          ],
+        );
+      },
     );
   }
 
@@ -1200,6 +1257,83 @@ class _NavTab extends StatelessWidget {
               ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Selectable department filter with an inline count.
+class _DeptFilter extends StatelessWidget {
+  const _DeptFilter({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = selected ? Colors.white : context.mutedText;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadii.pill),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+        decoration: BoxDecoration(
+          gradient: selected ? AppGradients.brand : null,
+          color: selected ? null : context.cardColor,
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+          border: Border.all(
+            color: selected ? Colors.transparent : context.borderColor,
+          ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.22),
+                    blurRadius: 12,
+                    offset: const Offset(0, 5),
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: foreground,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              decoration: BoxDecoration(
+                color: selected
+                    ? Colors.white.withValues(alpha: 0.24)
+                    : context.subtleFill,
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+              ),
+              child: Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? Colors.white : context.mutedText,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
