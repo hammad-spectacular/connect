@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'login_screen.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_scope.dart';
 
@@ -37,10 +38,7 @@ class _ConnectAppState extends State<ConnectApp> {
             themeMode: currentMode,
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,
-            home: IndexDashboardScreen(
-              isDarkMode: currentMode == ThemeMode.dark,
-              onToggleTheme: _themeController.toggle,
-            ),
+            home: const LoginScreen(),
           );
         },
       ),
@@ -421,7 +419,10 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
                 side: const BorderSide(color: Colors.red),
               ),
               onPressed: () {
-                _showToast("Logged out successfully");
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  (route) => false,
+                );
               },
               child: const Text("Logout"),
             ),
