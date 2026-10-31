@@ -188,8 +188,7 @@ extension AppThemeContext on BuildContext {
   Color get titleColor =>
       isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
 
-  Color get brandColor =>
-      isDark ? const Color(0xFF818CF8) : AppColors.primary;
+  Color get brandColor => isDark ? const Color(0xFF818CF8) : AppColors.primary;
 }
 
 /// Builds the light and dark themes from the shared tokens above.
@@ -217,16 +216,14 @@ class AppTheme {
       brightness: brightness,
       primary: primary,
       onPrimary: isDark ? const Color(0xFF15122B) : Colors.white,
-      primaryContainer: isDark
-          ? const Color(0xFF262250)
-          : const Color(0xFFE7E4FF),
+      primaryContainer:
+          isDark ? const Color(0xFF262250) : const Color(0xFFE7E4FF),
       onPrimaryContainer:
           isDark ? const Color(0xFFD9D6FF) : AppColors.primaryDeep,
       secondary: isDark ? const Color(0xFFC4B5FD) : AppColors.violet,
       onSecondary: isDark ? const Color(0xFF1B1230) : Colors.white,
-      secondaryContainer: isDark
-          ? const Color(0xFF2D2350)
-          : const Color(0xFFF1EAFE),
+      secondaryContainer:
+          isDark ? const Color(0xFF2D2350) : const Color(0xFFF1EAFE),
       onSecondaryContainer:
           isDark ? const Color(0xFFE9DEFF) : const Color(0xFF4C1D95),
       tertiary: isDark ? const Color(0xFF67E8F9) : AppColors.cyan,
@@ -375,8 +372,7 @@ class AppTheme {
           elevation: 0,
           backgroundColor: primary,
           foregroundColor: isDark ? const Color(0xFF15122B) : Colors.white,
-          padding:
-              const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           textStyle: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w700,
@@ -390,8 +386,7 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: textPrimary,
-          padding:
-              const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
           textStyle: const TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w600,

@@ -90,12 +90,66 @@ class _ChatScreenState extends State<ChatScreen> {
 
   // Common Emojis
   static const List<String> _emojis = [
-    "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣", "😊", "😇",
-    "🙂", "🙃", "😉", "😌", "😍", "🥰", "😘", "😗", "😙", "😚",
-    "😋", "😛", "😝", "😜", "🤪", "🤨", "🧐", "🤓", "😎", "🤩",
-    "🥳", "😏", "😒", "😞", "😔", "😟", "😕", "🙁", "☹️", "😣",
-    "👍", "🙌", "👏", "🤝", "🔥", "✨", "💯", "📚", "💡", "📝",
-    "💻", "🚀", "🎉", "❤️", "⭐", "🎯", "⚡", "☕", "🧠", "🎓",
+    "😀",
+    "😃",
+    "😄",
+    "😁",
+    "😆",
+    "😅",
+    "😂",
+    "🤣",
+    "😊",
+    "😇",
+    "🙂",
+    "🙃",
+    "😉",
+    "😌",
+    "😍",
+    "🥰",
+    "😘",
+    "😗",
+    "😙",
+    "😚",
+    "😋",
+    "😛",
+    "😝",
+    "😜",
+    "🤪",
+    "🤨",
+    "🧐",
+    "🤓",
+    "😎",
+    "🤩",
+    "🥳",
+    "😏",
+    "😒",
+    "😞",
+    "😔",
+    "😟",
+    "😕",
+    "🙁",
+    "☹️",
+    "😣",
+    "👍",
+    "🙌",
+    "👏",
+    "🤝",
+    "🔥",
+    "✨",
+    "💯",
+    "📚",
+    "💡",
+    "📝",
+    "💻",
+    "🚀",
+    "🎉",
+    "❤️",
+    "⭐",
+    "🎯",
+    "⚡",
+    "☕",
+    "🧠",
+    "🎓",
   ];
 
   @override
@@ -131,21 +185,24 @@ class _ChatScreenState extends State<ChatScreen> {
       ChatMessage(
         id: "m1",
         author: "Sara Khan",
-        text: "Hey everyone! Welcome to the study group chat for ${widget.groupName}.",
+        text:
+            "Hey everyone! Welcome to the study group chat for ${widget.groupName}.",
         time: "10:15 AM",
         isYou: false,
       ),
       ChatMessage(
         id: "m2",
         author: "Bilal Ahmed",
-        text: "Hi Sara! Has anyone started reviewing chapter 4 past paper questions?",
+        text:
+            "Hi Sara! Has anyone started reviewing chapter 4 past paper questions?",
         time: "10:18 AM",
         isYou: false,
       ),
       ChatMessage(
         id: "m3",
         author: widget.currentUser,
-        text: "Yes, I uploaded the summary notes for usability heuristics earlier.",
+        text:
+            "Yes, I uploaded the summary notes for usability heuristics earlier.",
         time: "10:22 AM",
         fileName: "HCI_Usability_Heuristics_Summary.pdf",
         isYou: true,
@@ -153,7 +210,8 @@ class _ChatScreenState extends State<ChatScreen> {
       ChatMessage(
         id: "m4",
         author: "Sara Khan",
-        text: "Awesome! Thanks for sharing. Let's discuss the heuristics assignment at 4 PM today.",
+        text:
+            "Awesome! Thanks for sharing. Let's discuss the heuristics assignment at 4 PM today.",
         time: "10:25 AM",
         isYou: false,
       ),
@@ -291,7 +349,8 @@ class _ChatScreenState extends State<ChatScreen> {
             children: [
               Text(
                 widget.groupName,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               Text(
                 "${widget.groupSubject} • Group ID: ${widget.groupId}",
@@ -304,7 +363,8 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
           actions: [
             IconButton(
-              icon: Text(isDark ? "☀️" : "🌙", style: const TextStyle(fontSize: 18)),
+              icon: Text(isDark ? "☀️" : "🌙",
+                  style: const TextStyle(fontSize: 18)),
               onPressed: widget.onToggleTheme,
               tooltip: "Toggle Theme",
             ),
@@ -336,7 +396,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                   padding: const EdgeInsets.all(16),
                                   itemCount: _messages.length,
                                   itemBuilder: (context, index) {
-                                    return _buildMessageBubble(_messages[index], isDark, textColor);
+                                    return _buildMessageBubble(
+                                        _messages[index], isDark, textColor);
                                   },
                                 ),
                         ),
@@ -344,9 +405,11 @@ class _ChatScreenState extends State<ChatScreen> {
                         // TYPING INDICATOR BANNER
                         if (_typingUser != null)
                           Builder(builder: (context) {
-                            final typingColor = _getMemberColor(_typingUser!, isDark);
+                            final typingColor =
+                                _getMemberColor(_typingUser!, isDark);
                             return Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 18, vertical: 8),
                               alignment: Alignment.centerLeft,
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -377,27 +440,37 @@ class _ChatScreenState extends State<ChatScreen> {
                         // File Attachment Banner
                         if (_attachedFileName != null)
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 8),
+                            margin: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 4),
                             decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF1E3A5F) : const Color(0xFFEFF6FF),
+                              color: isDark
+                                  ? const Color(0xFF1E3A5F)
+                                  : const Color(0xFFEFF6FF),
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: primaryColor.withOpacity(0.3)),
+                              border: Border.all(
+                                  color: primaryColor.withOpacity(0.3)),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.picture_as_pdf, size: 18, color: Color(0xFF2563EB)),
+                                const Icon(Icons.picture_as_pdf,
+                                    size: 18, color: Color(0xFF2563EB)),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     _attachedFileName!,
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                    style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold),
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                                 GestureDetector(
-                                  onTap: () => setState(() => _attachedFileName = null),
-                                  child: const Icon(Icons.close, size: 16, color: Colors.red),
+                                  onTap: () =>
+                                      setState(() => _attachedFileName = null),
+                                  child: const Icon(Icons.close,
+                                      size: 16, color: Colors.red),
                                 ),
                               ],
                             ),
@@ -410,7 +483,8 @@ class _ChatScreenState extends State<ChatScreen> {
                             color: bgCard,
                             padding: const EdgeInsets.all(8),
                             child: GridView.builder(
-                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
                                 crossAxisCount: 10,
                                 mainAxisSpacing: 4,
                                 crossAxisSpacing: 4,
@@ -422,7 +496,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                     _messageController.text += _emojis[index];
                                   },
                                   child: Center(
-                                    child: Text(_emojis[index], style: const TextStyle(fontSize: 20)),
+                                    child: Text(_emojis[index],
+                                        style: const TextStyle(fontSize: 20)),
                                   ),
                                 );
                               },
@@ -431,12 +506,15 @@ class _ChatScreenState extends State<ChatScreen> {
 
                         // Input Bar
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 8),
                           decoration: BoxDecoration(
                             color: bgCard,
                             border: Border(
                               top: BorderSide(
-                                color: isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0),
+                                color: isDark
+                                    ? const Color(0xFF292524)
+                                    : const Color(0xFFE7E5E0),
                               ),
                             ),
                           ),
@@ -444,8 +522,12 @@ class _ChatScreenState extends State<ChatScreen> {
                             children: [
                               IconButton(
                                 icon: Icon(
-                                  _showEmojiPicker ? Icons.keyboard : Icons.sentiment_satisfied_alt,
-                                  color: isDark ? const Color(0xFFA8A29E) : Colors.grey[700],
+                                  _showEmojiPicker
+                                      ? Icons.keyboard
+                                      : Icons.sentiment_satisfied_alt,
+                                  color: isDark
+                                      ? const Color(0xFFA8A29E)
+                                      : Colors.grey[700],
                                 ),
                                 onPressed: () {
                                   setState(() {
@@ -457,7 +539,9 @@ class _ChatScreenState extends State<ChatScreen> {
                               IconButton(
                                 icon: Icon(
                                   Icons.attach_file,
-                                  color: isDark ? const Color(0xFFA8A29E) : Colors.grey[700],
+                                  color: isDark
+                                      ? const Color(0xFFA8A29E)
+                                      : Colors.grey[700],
                                 ),
                                 onPressed: _attachFile,
                                 tooltip: "Attach File",
@@ -471,17 +555,23 @@ class _ChatScreenState extends State<ChatScreen> {
                                   decoration: InputDecoration(
                                     hintText: "Type a message...",
                                     filled: true,
-                                    fillColor: isDark ? const Color(0xFF0C0A09) : const Color(0xFFF7F5F0),
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                    fillColor: isDark
+                                        ? const Color(0xFF0C0A09)
+                                        : const Color(0xFFF7F5F0),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: 14, vertical: 10),
                                     enabledBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(20),
                                       borderSide: BorderSide(
-                                        color: isDark ? const Color(0xFF292524) : const Color(0xFFD6D3CE),
+                                        color: isDark
+                                            ? const Color(0xFF292524)
+                                            : const Color(0xFFD6D3CE),
                                       ),
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(20),
-                                      borderSide: BorderSide(color: primaryColor, width: 1.5),
+                                      borderSide: BorderSide(
+                                          color: primaryColor, width: 1.5),
                                     ),
                                   ),
                                 ),
@@ -491,7 +581,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                 radius: 20,
                                 backgroundColor: primaryColor,
                                 child: IconButton(
-                                  icon: const Icon(Icons.send, size: 18, color: Colors.white),
+                                  icon: const Icon(Icons.send,
+                                      size: 18, color: Colors.white),
                                   onPressed: _sendMessage,
                                   tooltip: "Send Message",
                                 ),
@@ -511,7 +602,9 @@ class _ChatScreenState extends State<ChatScreen> {
                         color: bgCard,
                         border: Border(
                           left: BorderSide(
-                            color: isDark ? const Color(0xFF292524) : const Color(0xFFE7E5E0),
+                            color: isDark
+                                ? const Color(0xFF292524)
+                                : const Color(0xFFE7E5E0),
                           ),
                         ),
                       ),
@@ -521,11 +614,13 @@ class _ChatScreenState extends State<ChatScreen> {
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.people_alt, size: 18, color: Color(0xFF2563EB)),
+                              const Icon(Icons.people_alt,
+                                  size: 18, color: Color(0xFF2563EB)),
                               const SizedBox(width: 8),
                               Text(
                                 "Group Members (${widget.members.length})",
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 13),
                               ),
                             ],
                           ),
@@ -536,10 +631,12 @@ class _ChatScreenState extends State<ChatScreen> {
                               itemBuilder: (context, index) {
                                 final member = widget.members[index];
                                 final isYou = member == widget.currentUser;
-                                final memberColor = _getMemberColor(member, isDark);
+                                final memberColor =
+                                    _getMemberColor(member, isDark);
 
                                 return Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 6.0),
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 6.0),
                                   child: Row(
                                     children: [
                                       Stack(
@@ -565,7 +662,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                               decoration: BoxDecoration(
                                                 color: Colors.green,
                                                 shape: BoxShape.circle,
-                                                border: Border.all(color: bgCard, width: 1.5),
+                                                border: Border.all(
+                                                    color: bgCard, width: 1.5),
                                               ),
                                             ),
                                           ),
@@ -607,7 +705,8 @@ class _ChatScreenState extends State<ChatScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       child: Column(
-        crossAxisAlignment: msg.isYou ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        crossAxisAlignment:
+            msg.isYou ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
           // NAME ON TOP OF MESSAGE
           Row(
@@ -657,7 +756,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
                   // FILE CARD WITH PERSON'S COLOR
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     decoration: BoxDecoration(
                       color: memberColor.withOpacity(isDark ? 0.25 : 0.12),
                       borderRadius: BorderRadius.circular(8),
@@ -666,7 +766,8 @@ class _ChatScreenState extends State<ChatScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.picture_as_pdf, size: 18, color: memberColor),
+                        Icon(Icons.picture_as_pdf,
+                            size: 18, color: memberColor),
                         const SizedBox(width: 8),
                         Text(
                           msg.fileName!,

@@ -36,7 +36,9 @@ class MemberAvatar extends StatelessWidget {
         borderRadius: BorderRadius.circular(size * 0.36),
         boxShadow: [
           BoxShadow(
-            color: AppGradients.memberAvatar(name).colors.first
+            color: AppGradients.memberAvatar(name)
+                .colors
+                .first
                 .withValues(alpha: 0.28),
             blurRadius: size * 0.35,
             offset: Offset(0, size * 0.14),

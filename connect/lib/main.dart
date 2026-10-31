@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'login_screen.dart';
+import 'models/study_group.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_scope.dart';
 import 'widgets/ambient_background.dart';
@@ -52,52 +53,6 @@ class _ConnectAppState extends State<ConnectApp> {
 // -----------------------------------------------------------------------------
 // DATA MODELS
 // -----------------------------------------------------------------------------
-
-class StudyGroup {
-  final String id;
-  final String name;
-  final String subject;
-  final String department;
-  final int maxMembers;
-  final List<String> members;
-  final String createdBy;
-  final String sessionDate;
-  final String expiryDate;
-  final String location;
-  final String whatsAppNumber;
-  final String description;
-
-  StudyGroup({
-    required this.id,
-    required this.name,
-    required this.subject,
-    required this.department,
-    required this.maxMembers,
-    required this.members,
-    required this.createdBy,
-    required this.sessionDate,
-    required this.expiryDate,
-    required this.location,
-    required this.whatsAppNumber,
-    required this.description,
-  });
-}
-
-class JoinRequest {
-  final String id;
-  final String groupId;
-  final String groupName;
-  final String userName;
-  final String userEmail;
-
-  JoinRequest({
-    required this.id,
-    required this.groupId,
-    required this.groupName,
-    required this.userName,
-    required this.userEmail,
-  });
-}
 
 // -----------------------------------------------------------------------------
 // MAIN DASHBOARD SCREEN (INDEX FRONTEND)
