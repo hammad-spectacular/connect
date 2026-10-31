@@ -655,105 +655,72 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
 
   Widget _buildCategoryNav(bool isDark) {
     const categories = [
-      {
-        "icon": "🔍",
-        "label": "Browse Groups",
-        "desc": "Explore & join existing groups",
-        "color": Color(0xFF2563EB)
-      },
-      {
-        "icon": "✏️",
-        "label": "Create Group",
-        "desc": "Start your own study group",
-        "color": Color(0xFF7C3AED)
-      },
-      {
-        "icon": "📚",
-        "label": "My Groups",
-        "desc": "Groups created or joined",
-        "color": Color(0xFF059669)
-      },
-      {
-        "icon": "📊",
-        "label": "Overview",
-        "desc": "Stats & activity at a glance",
-        "color": Color(0xFFD97706)
-      },
-      {
-        "icon": "⚙️",
-        "label": "Admin Panel",
-        "desc": "Manage group join requests",
-        "color": Color(0xFFDC2626)
-      },
+      (Icons.search_rounded, 'Browse Groups'),
+      (Icons.add_circle_outline_rounded, 'Create Group'),
+      (Icons.bookmark_rounded, 'My Groups'),
+      (Icons.insights_rounded, 'Overview'),
+      (Icons.admin_panel_settings_rounded, 'Admin Panel'),
     ];
 
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      children: List.generate(categories.length, (index) {
-        final cat = categories[index];
-        final isActive = _activeTab == index;
-        final color = cat["color"] as Color;
+    final myGroups =
+        _groups.where((g) => g.members.contains(currentUser)).length;
+    final badges = [null, null, '$myGroups', null, '${_joinRequests.length}'];
 
-        return InkWell(
-          onTap: () => setState(() => _activeTab = index),
-          borderRadius: BorderRadius.circular(12),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            width: 160,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isActive
-                    ? color
-                    : (isDark
-                        ? const Color(0xFF292524)
-                        : const Color(0xFFE7E5E0)),
-                width: isActive ? 2 : 1,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 760;
+
+        final tabs = List.generate(categories.length, (index) {
+          final (icon, label) = categories[index];
+          final isActive = _activeTab == index;
+          final badge = badges[index];
+
+          return _NavTab(
+            icon: icon,
+            label: label,
+            badge: badge,
+            isActive: isActive,
+            expanded: wide,
+            onTap: () => setState(() => _activeTab = index),
+          );
+        });
+
+        if (!wide) {
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  for (var i = 0; i < tabs.length; i++) ...[
+                    tabs[i],
+                    if (i != tabs.length - 1) const SizedBox(width: 8),
+                  ],
+                ],
               ),
-              boxShadow: isActive
-                  ? [
-                      BoxShadow(
-                          color: color.withOpacity(0.2),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2))
-                    ]
-                  : [],
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(cat["icon"] as String,
-                    style: const TextStyle(fontSize: 22)),
-                const SizedBox(height: 6),
-                Text(
-                  cat["label"] as String,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                    color: isActive
-                        ? color
-                        : Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  cat["desc"] as String,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      fontSize: 10,
-                      color: isDark ? const Color(0xFFA8A29E) : Colors.grey),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+          );
+        }
+
+        return Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: context.cardColor.withValues(alpha: 0.72),
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+            border: Border.all(color: context.borderColor),
+            boxShadow: AppShadows.soft(context),
+          ),
+          child: Row(
+            children: [
+              for (var i = 0; i < tabs.length; i++) ...[
+                Expanded(child: tabs[i]),
+                if (i != tabs.length - 1) const SizedBox(width: 4),
               ],
-            ),
+            ],
           ),
         );
-      }),
+      },
     );
   }
 
@@ -1374,6 +1341,102 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
           Text(message,
               style: const TextStyle(color: Colors.grey, fontSize: 14)),
         ],
+      ),
+    );
+  }
+}
+
+/// A single destination in the dashboard navigation.
+class _NavTab extends StatelessWidget {
+  const _NavTab({
+    required this.icon,
+    required this.label,
+    required this.isActive,
+    required this.onTap,
+    this.badge,
+    this.expanded = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool isActive;
+  final VoidCallback onTap;
+  final String? badge;
+  final bool expanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = isActive ? Colors.white : context.mutedText;
+
+    return Semantics(
+      button: true,
+      selected: isActive,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          padding: EdgeInsets.symmetric(
+            horizontal: expanded ? 12 : 16,
+            vertical: 11,
+          ),
+          decoration: BoxDecoration(
+            gradient: isActive ? AppGradients.brand : null,
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+            boxShadow: isActive
+                ? [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.28),
+                      blurRadius: 14,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 17, color: foreground),
+              const SizedBox(width: 7),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: foreground,
+                    letterSpacing: -0.1,
+                  ),
+                ),
+              ),
+              if (badge != null && badge != '0') ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                  decoration: BoxDecoration(
+                    color: isActive
+                        ? Colors.white.withValues(alpha: 0.24)
+                        : context.brandColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                  ),
+                  child: Text(
+                    badge!,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: isActive ? Colors.white : context.brandColor,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
