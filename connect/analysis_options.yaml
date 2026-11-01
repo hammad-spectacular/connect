@@ -11,6 +11,8 @@ include: package:flutter_lints/flutter.yaml
 
 analyzer:
   exclude:
+    # Legacy single-file prototype kept for reference; the app now lives in lib/.
+    - index.dart
     - build/**
     - android/**
     - ios/**

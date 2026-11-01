@@ -101,7 +101,8 @@ class AvatarStack extends StatelessWidget {
     final visible = names.take(maxVisible).toList();
     final overflow = names.length - visible.length;
     final step = size * 0.66;
-    final width = size + step * (visible.length - 1) + (overflow > 0 ? step : 0);
+    final width =
+        size + step * (visible.length - 1) + (overflow > 0 ? step : 0);
 
     return SizedBox(
       width: width,

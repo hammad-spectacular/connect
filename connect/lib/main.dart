@@ -408,8 +408,6 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
-    final bgCard = context.cardColor;
-    final textColor = context.titleColor;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -545,7 +543,7 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
                 shape: BoxShape.circle,
                 border: Border.all(color: context.borderColor),
               ),
-              child: Icon(
+              child: const Icon(
                 Icons.logout_rounded,
                 size: 18,
                 color: AppColors.danger,

@@ -252,10 +252,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           : Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Row(
+                                const Row(
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
-                                  children: const [
+                                  children: [
                                     BrandMark(
                                       size: 40,
                                       showWordmark: true,
@@ -527,11 +527,11 @@ class _AuthCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
+            const Row(
               children: [
-                const BrandMark(size: 46),
-                const Spacer(),
-                const ThemeToggle(),
+                BrandMark(size: 46),
+                Spacer(),
+                ThemeToggle(),
               ],
             ),
             const SizedBox(height: AppSpacing.xl),

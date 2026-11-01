@@ -113,7 +113,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Color _memberColor(String name) {
     final index = widget.members.indexOf(name);
-    final gradients = AppGradients.memberAvatars;
+    const gradients = AppGradients.memberAvatars;
     if (index != -1) return gradients[index % gradients.length].colors.first;
     final hash = name.codeUnits.fold<int>(0, (sum, unit) => sum + unit);
     return gradients[hash % gradients.length].colors.first;
@@ -963,9 +963,9 @@ class _MemberSidebar extends StatelessWidget {
                 color: context.brandColor,
               ),
               const SizedBox(width: 7),
-              Text(
+              const Text(
                 'In this circle',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
                 ),

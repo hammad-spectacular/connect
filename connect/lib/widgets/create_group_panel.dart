@@ -100,7 +100,7 @@ class CreateGroupPanel extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _SectionLabel(
+            const _SectionLabel(
               icon: Icons.edit_note_rounded,
               title: 'The basics',
               hint: 'What is this circle about?',
@@ -168,7 +168,7 @@ class CreateGroupPanel extends StatelessWidget {
             const SizedBox(height: AppSpacing.xl),
             Divider(color: context.borderColor),
             const SizedBox(height: AppSpacing.lg),
-            _SectionLabel(
+            const _SectionLabel(
               icon: Icons.event_available_rounded,
               title: 'Schedule & logistics',
               hint: 'Help people show up at the right place.',
