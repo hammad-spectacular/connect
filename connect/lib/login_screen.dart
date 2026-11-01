@@ -252,18 +252,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           : Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    BrandMark(
-                                      size: 40,
-                                      showWordmark: true,
-                                    ),
-                                    ThemeToggle(),
-                                  ],
-                                ),
-                                const SizedBox(height: AppSpacing.xl),
                                 _AuthCard(
                                   formKey: _formKey,
                                   emailController: _emailController,
