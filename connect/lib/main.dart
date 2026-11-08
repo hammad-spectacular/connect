@@ -101,7 +101,6 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   final _nameController = TextEditingController();
   final _subjectController = TextEditingController();
   final _locationController = TextEditingController();
-  final _whatsappController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _createFormKey = GlobalKey<FormState>();
   String _formDept = 'Software Engineering';
@@ -136,7 +135,6 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
     _nameController.dispose();
     _subjectController.dispose();
     _locationController.dispose();
-    _whatsappController.dispose();
     _descriptionController.dispose();
     super.dispose();
   }
@@ -154,7 +152,6 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
         sessionDate: "2026-10-15",
         expiryDate: "2026-10-14",
         location: "Central Library Room 3",
-        whatsAppNumber: "03001234567",
         description:
             "Focusing on usability heuristics, design patterns, and exam past papers.",
       ),
@@ -169,7 +166,6 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
         sessionDate: "2026-10-18",
         expiryDate: "2026-10-17",
         location: "Discord Voice Channel",
-        whatsAppNumber: "03129876543",
         description:
             "Solving LeetCode medium problems and trees/graphs dynamic programming.",
       ),
@@ -184,7 +180,6 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
         sessionDate: "2026-10-20",
         expiryDate: "2026-10-19",
         location: "CS Lab 2",
-        whatsAppNumber: "03335551212",
         description:
             "Hands-on packet analysis with Wireshark and symmetric encryption tasks.",
       ),
@@ -227,15 +222,13 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
       return;
     }
 
+    if (group.isMember(currentUser)) {
+      _leaveGroup(group);
+      return;
+    }
+
     setState(() {
-      if (group.members.contains(currentUser)) {
-        group.members.remove(currentUser);
-        _showToast(
-          'Left ${group.name}',
-          icon: Icons.logout_rounded,
-          color: AppColors.warning,
-        );
-      } else if (group.members.length < group.maxMembers) {
+      if (group.members.length < group.maxMembers) {
         group.members.add(currentUser);
         _showToast(
           'Joined ${group.name} — say hi in the chat!',
@@ -245,6 +238,42 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
         _showToast(
           'This circle is already full',
           icon: Icons.lock_outline_rounded,
+          color: AppColors.warning,
+        );
+      }
+    });
+  }
+
+  /// Leaving is for members only: whoever started the circle deletes it
+  /// instead. If the leader ever is the one removed, the member who joined
+  /// next takes over so the circle is never left without an owner.
+  void _leaveGroup(StudyGroup group) {
+    if (widget.isGuest) {
+      _promptSignIn(group);
+      return;
+    }
+
+    if (group.isCreator(currentUser)) {
+      _showToast(
+        'You lead this circle — delete it instead of leaving.',
+        icon: Icons.info_outline_rounded,
+        color: AppColors.warning,
+      );
+      return;
+    }
+
+    setState(() {
+      final successor = group.removeMember(currentUser);
+      if (successor != null) {
+        _showToast(
+          'Left ${group.name} — $successor is now the admin.',
+          icon: Icons.logout_rounded,
+          color: AppColors.warning,
+        );
+      } else {
+        _showToast(
+          'Left ${group.name}',
+          icon: Icons.logout_rounded,
           color: AppColors.warning,
         );
       }
@@ -274,7 +303,6 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
       location: _locationController.text.trim().isEmpty
           ? "Online"
           : _locationController.text.trim(),
-      whatsAppNumber: _whatsappController.text.trim(),
       description: _descriptionController.text.trim(),
     );
 
@@ -294,7 +322,6 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
     _nameController.clear();
     _subjectController.clear();
     _locationController.clear();
-    _whatsappController.clear();
     _descriptionController.clear();
     _createFormKey.currentState?.reset();
     setState(() {
@@ -1181,17 +1208,6 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
       onJoinToggle: () => _toggleJoinGroup(group),
       onChat: () => _openChat(group),
       onDelete: () => _deleteGroup(group),
-      onWhatsApp: () {
-        if (widget.isGuest) {
-          _promptSignIn(group, needsAccount: 'the WhatsApp contact');
-          return;
-        }
-        _showToast(
-          group.whatsAppNumber.isEmpty
-              ? 'No WhatsApp number shared yet'
-              : 'WhatsApp: ${group.whatsAppNumber}',
-        );
-      },
     );
   }
 
@@ -1267,7 +1283,6 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
       nameController: _nameController,
       subjectController: _subjectController,
       locationController: _locationController,
-      whatsappController: _whatsappController,
       descriptionController: _descriptionController,
       departments:
           _departments.where((department) => department != 'All').toList(),

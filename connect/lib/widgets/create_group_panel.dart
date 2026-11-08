@@ -15,7 +15,6 @@ class CreateGroupPanel extends StatelessWidget {
     required this.nameController,
     required this.subjectController,
     required this.locationController,
-    required this.whatsappController,
     required this.descriptionController,
     required this.departments,
     required this.department,
@@ -34,7 +33,6 @@ class CreateGroupPanel extends StatelessWidget {
   final TextEditingController nameController;
   final TextEditingController subjectController;
   final TextEditingController locationController;
-  final TextEditingController whatsappController;
   final TextEditingController descriptionController;
   final List<String> departments;
   final String department;
@@ -198,32 +196,13 @@ class CreateGroupPanel extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.md),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: locationController,
-                    decoration: const InputDecoration(
-                      labelText: 'Location / platform',
-                      hintText: 'Library Room 3 or Google Meet',
-                      prefixIcon: Icon(Icons.location_on_outlined, size: 20),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: TextFormField(
-                    controller: whatsappController,
-                    keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                      labelText: 'WhatsApp',
-                      hintText: '03001234567',
-                      prefixIcon: Icon(Icons.phone_outlined, size: 20),
-                    ),
-                  ),
-                ),
-              ],
+            TextFormField(
+              controller: locationController,
+              decoration: const InputDecoration(
+                labelText: 'Location / platform',
+                hintText: 'Library Room 3 or Google Meet',
+                prefixIcon: Icon(Icons.location_on_outlined, size: 20),
+              ),
             ),
             const SizedBox(height: AppSpacing.xl),
             Row(

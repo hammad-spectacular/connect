@@ -14,7 +14,6 @@ class GroupCard extends StatefulWidget {
     required this.onJoinToggle,
     required this.onChat,
     required this.onDelete,
-    required this.onWhatsApp,
     this.isGuest = false,
     this.onRequireSignIn,
   });
@@ -24,7 +23,6 @@ class GroupCard extends StatefulWidget {
   final VoidCallback onJoinToggle;
   final VoidCallback onChat;
   final VoidCallback onDelete;
-  final VoidCallback onWhatsApp;
 
   /// Guests can read the card but every membership action asks them to sign in.
   final bool isGuest;
@@ -96,19 +94,15 @@ class _GroupCardState extends State<GroupCard> {
                           color: accent,
                         ),
                         const SizedBox(width: 8),
-                        _StatusPill(
-                          isMember: isMember,
-                          isFull: isFull,
-                          spotsLeft: group.spotsLeft,
-                        ),
-                        const Spacer(),
                         if (isCreator)
-                          _IconAction(
-                            icon: Icons.delete_outline_rounded,
-                            tooltip: 'Delete group',
-                            color: AppColors.danger,
-                            onTap: widget.onDelete,
+                          _LeadBadge(color: accent)
+                        else
+                          _StatusPill(
+                            isMember: isMember,
+                            isFull: isFull,
+                            spotsLeft: group.spotsLeft,
                           ),
+                        const Spacer(),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -246,9 +240,18 @@ class _GroupCardState extends State<GroupCard> {
                         if (isMember)
                           Expanded(
                             child: OutlinedButton.icon(
-                              onPressed: widget.onJoinToggle,
-                              icon: const Icon(Icons.logout_rounded, size: 17),
-                              label: const Text('Leave'),
+                              onPressed: isCreator
+                                  ? widget.onDelete
+                                  : widget.onJoinToggle,
+                              icon: Icon(
+                                isCreator
+                                    ? Icons.delete_outline_rounded
+                                    : Icons.logout_rounded,
+                                size: 17,
+                              ),
+                              label: Text(
+                                isCreator ? 'Delete group' : 'Leave',
+                              ),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: AppColors.danger,
                                 side: BorderSide(
@@ -305,13 +308,6 @@ class _GroupCardState extends State<GroupCard> {
                             ),
                           ),
                         ],
-                        const SizedBox(width: 8),
-                        _IconAction(
-                          icon: Icons.chat_bubble_outline_rounded,
-                          tooltip: 'Message on WhatsApp',
-                          color: AppColors.success,
-                          onTap: widget.onWhatsApp,
-                        ),
                       ],
                     ),
                   ],
@@ -435,37 +431,34 @@ class _MetaChip extends StatelessWidget {
   }
 }
 
-class _IconAction extends StatelessWidget {
-  const _IconAction({
-    required this.icon,
-    required this.tooltip,
-    required this.color,
-    required this.onTap,
-  });
+class _LeadBadge extends StatelessWidget {
+  const _LeadBadge({required this.color});
 
-  final IconData icon;
-  final String tooltip;
   final Color color;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadii.md),
-        onTap: onTap,
-        child: Container(
-          width: 43,
-          height: 43,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(AppRadii.md),
-            border: Border.all(color: color.withValues(alpha: 0.22)),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        border: Border.all(color: color.withValues(alpha: 0.28)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.workspace_premium_rounded, size: 12, color: color),
+          const SizedBox(width: 4),
+          Text(
+            'You lead',
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
           ),
-          child: Icon(icon, size: 18, color: color),
-        ),
+        ],
       ),
     );
   }

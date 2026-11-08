@@ -14,7 +14,6 @@ StudyGroup buildGroup({List<String>? members}) {
     sessionDate: '2026-10-20',
     expiryDate: '2026-10-19',
     location: 'Library Room 3',
-    whatsAppNumber: '03001234567',
     description: 'Past papers and heuristics.',
   );
 }
@@ -46,6 +45,33 @@ void main() {
       expect(group.isMember('Omer Farooq'), isFalse);
       expect(group.isCreator('Alex Mercer'), isTrue);
       expect(group.isCreator('Sara Khan'), isFalse);
+    });
+
+    test('leaders cannot leave their own circle', () {
+      final group = buildGroup();
+
+      expect(group.canLeave('Alex Mercer'), isFalse);
+      expect(group.canLeave('Sara Khan'), isTrue);
+      expect(group.canLeave('Omer Farooq'), isFalse);
+    });
+
+    test('a member leaving does not change leadership', () {
+      final group = buildGroup();
+
+      expect(group.removeMember('Sara Khan'), isNull);
+      expect(group.members, ['Alex Mercer']);
+      expect(group.createdBy, 'Alex Mercer');
+    });
+
+    test('leadership passes to the next member when the leader is removed', () {
+      final group = buildGroup(
+        members: ['Alex Mercer', 'Sara Khan', 'Bilal Ahmed'],
+      );
+
+      expect(group.removeMember('Alex Mercer'), 'Sara Khan');
+      expect(group.createdBy, 'Sara Khan');
+      expect(group.isCreator('Sara Khan'), isTrue);
+      expect(group.members, ['Sara Khan', 'Bilal Ahmed']);
     });
 
     test('builds initials from the group name', () {

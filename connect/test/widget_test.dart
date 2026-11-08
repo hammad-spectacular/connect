@@ -81,6 +81,16 @@ void main() {
     expect(find.text('Join requests'), findsOneWidget);
   });
 
+  testWidgets('leaders only see delete, members see leave', (tester) async {
+    await pumpApp(tester);
+    await signIn(tester);
+
+    // Alex leads the HCI sprint and merely belongs to the cybersecurity lab.
+    expect(find.text('Delete group'), findsOneWidget);
+    expect(find.text('Leave'), findsOneWidget);
+    expect(find.text('You lead'), findsOneWidget);
+  });
+
   testWidgets('sign-up screen is reachable from sign-in', (tester) async {
     await pumpApp(tester);
 

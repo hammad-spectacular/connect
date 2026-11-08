@@ -11,7 +11,6 @@ class StudyGroup {
     required this.sessionDate,
     required this.expiryDate,
     required this.location,
-    required this.whatsAppNumber,
     required this.description,
   });
 
@@ -21,11 +20,14 @@ class StudyGroup {
   final String department;
   final int maxMembers;
   final List<String> members;
-  final String createdBy;
+
+  /// The member who leads the circle. Leadership passes to the member who
+  /// joined earliest if the current leader is ever removed from the roster.
+  String createdBy;
+
   final String sessionDate;
   final String expiryDate;
   final String location;
-  final String whatsAppNumber;
   final String description;
 
   int get spotsLeft => (maxMembers - members.length).clamp(0, maxMembers);
@@ -38,6 +40,22 @@ class StudyGroup {
   bool isMember(String user) => members.contains(user);
 
   bool isCreator(String user) => createdBy == user;
+
+  /// A leader never walks away from a circle: they delete it instead.
+  bool canLeave(String user) => isMember(user) && !isCreator(user);
+
+  /// Removes [user] from the roster.
+  ///
+  /// If they were the leader, leadership passes to the member who joined
+  /// next (members are stored in join order) and that name is returned.
+  /// Returns null when nobody had to take over.
+  String? removeMember(String user) {
+    if (!members.remove(user)) return null;
+    if (createdBy != user) return null;
+
+    createdBy = members.isEmpty ? '' : members.first;
+    return members.isEmpty ? null : createdBy;
+  }
 
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+'));
