@@ -9,6 +9,14 @@ import 'widgets/brand_mark.dart';
 import 'widgets/gradient_button.dart';
 import 'widgets/theme_toggle.dart';
 
+/// Demo sign-in details.
+///
+/// The prototype has no backend, so credentials are never stored or checked:
+/// any valid-looking email plus a password of six or more characters opens the
+/// dashboard. These values simply prefill the form for convenience.
+const String kDemoEmail = 'alex@university.edu';
+const String kDemoPassword = '123123';
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -56,16 +64,26 @@ class _LoginScreenState extends State<LoginScreen> {
     _openDashboard();
   }
 
-  void _openDashboard() {
+  void _openDashboard({bool guest = false}) {
     final controller = ThemeScope.of(context);
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => IndexDashboardScreen(
           isDarkMode: controller.isDark,
           onToggleTheme: controller.toggle,
+          isGuest: guest,
         ),
       ),
     );
+  }
+
+  /// Prefills the demo credentials so reviewers never have to guess them.
+  void _useDemoAccount() {
+    setState(() {
+      _emailController.text = kDemoEmail;
+      _passwordController.text = kDemoPassword;
+      _formKey.currentState?.reset();
+    });
   }
 
   void _openSignup() {
@@ -218,7 +236,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   Expanded(
                                     flex: 11,
                                     child: _BrandPanel(
-                                      onExplore: _openDashboard,
+                                      onExplore: () =>
+                                          _openDashboard(guest: true),
                                     ),
                                   ),
                                   const SizedBox(width: AppSpacing.xxl),
@@ -244,6 +263,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       onForgotPassword:
                                           _showForgotPasswordDialog,
                                       onSignup: _openSignup,
+                                      onUseDemo: _useDemoAccount,
                                     ),
                                   ),
                                 ],
@@ -270,14 +290,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   onGoogleLogin: _googleLogin,
                                   onForgotPassword: _showForgotPasswordDialog,
                                   onSignup: _openSignup,
-                                ),
-                                const SizedBox(height: AppSpacing.lg),
-                                Text(
-                                  'Demo tip: any valid email works, password 123123.',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: context.mutedText,
-                                  ),
+                                  onUseDemo: _useDemoAccount,
                                 ),
                               ],
                             ),
@@ -445,7 +458,7 @@ class _BrandPanel extends StatelessWidget {
                   color: Colors.white,
                 ),
                 label: const Text(
-                  'Explore the dashboard',
+                  'Browse groups without signing in',
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
@@ -481,6 +494,7 @@ class _AuthCard extends StatelessWidget {
     required this.onGoogleLogin,
     required this.onForgotPassword,
     required this.onSignup,
+    required this.onUseDemo,
   });
 
   final GlobalKey<FormState> formKey;
@@ -497,6 +511,7 @@ class _AuthCard extends StatelessWidget {
   final VoidCallback onGoogleLogin;
   final VoidCallback onForgotPassword;
   final VoidCallback onSignup;
+  final VoidCallback onUseDemo;
 
   @override
   Widget build(BuildContext context) {
@@ -692,6 +707,8 @@ class _AuthCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
+            _DemoCredentialsNote(onUseDemo: onUseDemo),
+            const SizedBox(height: AppSpacing.md),
             Wrap(
               alignment: WrapAlignment.center,
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -708,6 +725,54 @@ class _AuthCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Spells out the demo sign-in details and offers a one-tap fill.
+class _DemoCredentialsNote extends StatelessWidget {
+  const _DemoCredentialsNote({required this.onUseDemo});
+
+  final VoidCallback onUseDemo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+      decoration: BoxDecoration(
+        color: context.brandColor.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(color: context.brandColor.withValues(alpha: 0.18)),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.info_outline_rounded,
+            size: 16,
+            color: context.brandColor,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Demo account: $kDemoEmail · password $kDemoPassword',
+              style: TextStyle(
+                fontSize: 11.5,
+                height: 1.4,
+                color: context.mutedText,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: onUseDemo,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              minimumSize: const Size(0, 30),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text('Use it', style: TextStyle(fontSize: 11.5)),
+          ),
+        ],
       ),
     );
   }

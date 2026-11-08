@@ -71,10 +71,15 @@ class IndexDashboardScreen extends StatefulWidget {
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
 
+  /// When true the dashboard runs in read-only guest mode: groups can be
+  /// browsed, but joining, creating and chatting all require a sign-in.
+  final bool isGuest;
+
   const IndexDashboardScreen({
     super.key,
     required this.isDarkMode,
     required this.onToggleTheme,
+    this.isGuest = false,
   });
 
   @override
