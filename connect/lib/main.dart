@@ -222,6 +222,11 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   }
 
   void _toggleJoinGroup(StudyGroup group) {
+    if (widget.isGuest) {
+      _promptSignIn(group);
+      return;
+    }
+
     setState(() {
       if (group.members.contains(currentUser)) {
         group.members.remove(currentUser);
@@ -1171,18 +1176,74 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
     return GroupCard(
       group: group,
       currentUser: currentUser,
+      isGuest: widget.isGuest,
+      onRequireSignIn: () => _promptSignIn(group),
       onJoinToggle: () => _toggleJoinGroup(group),
       onChat: () => _openChat(group),
       onDelete: () => _deleteGroup(group),
-      onWhatsApp: () => _showToast(
-        group.whatsAppNumber.isEmpty
-            ? 'No WhatsApp number shared yet'
-            : 'WhatsApp: ${group.whatsAppNumber}',
-      ),
+      onWhatsApp: () {
+        if (widget.isGuest) {
+          _promptSignIn(group, needsAccount: 'the WhatsApp contact');
+          return;
+        }
+        _showToast(
+          group.whatsAppNumber.isEmpty
+              ? 'No WhatsApp number shared yet'
+              : 'WhatsApp: ${group.whatsAppNumber}',
+        );
+      },
     );
   }
 
+  /// Guests may browse freely; anything that touches membership needs an
+  /// account, so we explain why and offer a direct path to the sign-in screen.
+  Future<void> _promptSignIn(
+    StudyGroup group, {
+    String needsAccount = 'joining this circle',
+  }) async {
+    final wantsToSignIn = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: context.brandColor.withValues(alpha: 0.12),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            Icons.lock_outline_rounded,
+            color: context.brandColor,
+            size: 24,
+          ),
+        ),
+        title: const Text('Sign in to continue'),
+        content: Text(
+          'You are browsing as a guest. Browsing and searching are open to '
+          'everyone, but $needsAccount needs a student account.\n\n'
+          '“${group.name}” will still be here when you get back.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Keep browsing'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Sign in'),
+          ),
+        ],
+      ),
+    );
+
+    if (wantsToSignIn == true && mounted) _goToSignIn();
+  }
+
   void _openChat(StudyGroup group) {
+    if (widget.isGuest) {
+      _promptSignIn(group, needsAccount: 'the group chat');
+      return;
+    }
+
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ChatScreen(

@@ -15,6 +15,8 @@ class GroupCard extends StatefulWidget {
     required this.onChat,
     required this.onDelete,
     required this.onWhatsApp,
+    this.isGuest = false,
+    this.onRequireSignIn,
   });
 
   final StudyGroup group;
@@ -23,6 +25,10 @@ class GroupCard extends StatefulWidget {
   final VoidCallback onChat;
   final VoidCallback onDelete;
   final VoidCallback onWhatsApp;
+
+  /// Guests can read the card but every membership action asks them to sign in.
+  final bool isGuest;
+  final VoidCallback? onRequireSignIn;
 
   @override
   State<GroupCard> createState() => _GroupCardState();
@@ -259,12 +265,20 @@ class _GroupCardState extends State<GroupCard> {
                         else
                           Expanded(
                             child: GradientButton(
-                              label: isFull ? 'Group full' : 'Join group',
-                              icon: isFull
+                              label: widget.isGuest
+                                  ? 'Sign in to join'
+                                  : isFull
+                                      ? 'Group full'
+                                      : 'Join group',
+                              icon: widget.isGuest || isFull
                                   ? Icons.lock_outline_rounded
                                   : Icons.add_rounded,
                               height: 43,
-                              onPressed: isFull ? null : widget.onJoinToggle,
+                              onPressed: widget.isGuest
+                                  ? widget.onRequireSignIn
+                                  : isFull
+                                      ? null
+                                      : widget.onJoinToggle,
                             ),
                           ),
                         if (isMember) ...[
