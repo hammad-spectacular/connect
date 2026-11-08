@@ -79,10 +79,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// Prefills the demo credentials so reviewers never have to guess them.
   void _useDemoAccount() {
+    // Reset first: FormState.reset() restores the fields' original (empty)
+    // values and would wipe anything written to the controllers afterwards.
+    _formKey.currentState?.reset();
     setState(() {
       _emailController.text = kDemoEmail;
       _passwordController.text = kDemoPassword;
-      _formKey.currentState?.reset();
     });
   }
 
