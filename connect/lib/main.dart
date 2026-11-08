@@ -88,7 +88,10 @@ class IndexDashboardScreen extends StatefulWidget {
 
 class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   // Current logged in user (Mock Frontend State)
-  final String currentUser = "Alex Mercer";
+  static const String _signedInUser = "Alex Mercer";
+
+  /// Guests browse without an account, so membership checks never match.
+  String get currentUser => widget.isGuest ? 'Guest' : _signedInUser;
   int _activeTab =
       0; // 0: Browse, 1: Create, 2: My Groups, 3: Overview, 4: Admin
   String _searchQuery = "";
@@ -395,6 +398,8 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   }
 
   Widget _buildActiveTab() {
+    if (widget.isGuest && _activeTab != 0) return _buildSignInGate();
+
     switch (_activeTab) {
       case 1:
         return _buildCreateTab();
@@ -477,6 +482,8 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   // ---------------------------------------------------------------------------
 
   Widget _buildHeader(bool isDark) {
+    if (widget.isGuest) return _buildGuestHeader();
+
     final showName = MediaQuery.sizeOf(context).width > 520;
 
     return Row(
@@ -560,6 +567,70 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
     );
   }
 
+  Widget _buildGuestHeader() {
+    final showLabel = MediaQuery.sizeOf(context).width > 520;
+
+    return Row(
+      children: [
+        const Expanded(
+          child: BrandMark(
+            size: 40,
+            showWordmark: true,
+            tagline: 'Browsing as a guest',
+          ),
+        ),
+        const ThemeToggle(compact: true),
+        const SizedBox(width: 10),
+        if (showLabel) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.warning.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              border: Border.all(
+                color: AppColors.warning.withValues(alpha: 0.26),
+              ),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.visibility_outlined,
+                  size: 14,
+                  color: AppColors.warning,
+                ),
+                SizedBox(width: 6),
+                Text(
+                  'Read-only preview',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.warning,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+        GradientButton(
+          label: 'Sign in',
+          icon: Icons.login_rounded,
+          height: 40,
+          expand: false,
+          onPressed: _goToSignIn,
+        ),
+      ],
+    );
+  }
+
+  void _goToSignIn() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false,
+    );
+  }
+
   String get _greeting {
     final hour = DateTime.now().hour;
     if (hour < 12) return 'Good morning';
@@ -640,7 +711,9 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
                       ),
                     ),
                     child: Text(
-                      '$_greeting, ${currentUser.split(' ').first}',
+                      widget.isGuest
+                          ? 'Browsing as a guest'
+                          : '$_greeting, ${currentUser.split(' ').first}',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.92),
                         fontSize: 11.5,
@@ -662,8 +735,11 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'You have ${_groups.length} circles, $totalMembers classmates and '
-                    '${_joinRequests.length} request${_joinRequests.length == 1 ? '' : 's'} waiting for you.',
+                    widget.isGuest
+                        ? '${_groups.length} study circles are open right now. Look around freely — '
+                            'sign in when you want to claim a seat, start your own or open the chat.'
+                        : 'You have ${_groups.length} circles, $totalMembers classmates and '
+                            '${_joinRequests.length} request${_joinRequests.length == 1 ? '' : 's'} waiting for you.',
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.74),
                       fontSize: 13.5,
@@ -771,12 +847,14 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
         final tabs = List.generate(categories.length, (index) {
           final (icon, label) = categories[index];
           final isActive = _activeTab == index;
+          final locked = widget.isGuest && index != 0;
           final badge = badges[index];
 
           return _NavTab(
             icon: icon,
             label: label,
-            badge: badge,
+            badge: locked ? null : badge,
+            locked: locked,
             isActive: isActive,
             expanded: wide,
             onTap: () => setState(() => _activeTab = index),
@@ -823,6 +901,115 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
   }
 
   // ---------------------------------------------------------------------------
+  // GUEST GATE
+  // ---------------------------------------------------------------------------
+
+  Widget _buildSignInGate() {
+    final (icon, label, description) = switch (_activeTab) {
+      1 => (
+          Icons.add_circle_outline_rounded,
+          'Sign in to start a circle',
+          'Creating a group needs a student account so members know who is leading the session.',
+        ),
+      2 => (
+          Icons.bookmark_rounded,
+          'Sign in to see your circles',
+          'Your joined and led groups, their schedule and their chats live behind your account.',
+        ),
+      3 => (
+          Icons.insights_rounded,
+          'Sign in to track your activity',
+          'Your personal stats, department mix and upcoming sessions appear once you join.',
+        ),
+      _ => (
+          Icons.admin_panel_settings_rounded,
+          'Sign in to manage requests',
+          'Join requests for the circles you lead can only be reviewed by their owner.',
+        ),
+    };
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      decoration: BoxDecoration(
+        color: context.cardColor,
+        borderRadius: AppRadii.card,
+        border: Border.all(color: context.borderColor),
+        boxShadow: AppShadows.soft(context),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 58,
+            height: 58,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              gradient: AppGradients.brand,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Icon(icon, size: 26, color: Colors.white),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.4,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Text(
+              description,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.55,
+                color: context.mutedText,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            alignment: WrapAlignment.center,
+            children: [
+              GradientButton(
+                label: 'Sign in',
+                icon: Icons.login_rounded,
+                height: 46,
+                expand: false,
+                onPressed: _goToSignIn,
+              ),
+              OutlinedButton.icon(
+                onPressed: () => setState(() => _activeTab = 0),
+                icon: const Icon(Icons.arrow_back_rounded, size: 17),
+                label: const Text('Back to browsing'),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 14,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'Browsing, searching and filtering stay open to everyone.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11.5, color: context.mutedText),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
   // TAB 1: BROWSE GROUPS
   // ---------------------------------------------------------------------------
 
@@ -847,7 +1034,9 @@ class _IndexDashboardScreenState extends State<IndexDashboardScreen> {
         SectionHeader(
           icon: Icons.explore_rounded,
           title: 'Discover study circles',
-          subtitle: 'Join a group that matches your course and schedule.',
+          subtitle: widget.isGuest
+              ? 'Preview any circle below. Sign in when you are ready to claim a seat.'
+              : 'Join a group that matches your course and schedule.',
           trailing: Container(
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             decoration: BoxDecoration(
@@ -1446,6 +1635,7 @@ class _NavTab extends StatelessWidget {
     required this.onTap,
     this.badge,
     this.expanded = false,
+    this.locked = false,
   });
 
   final IconData icon;
@@ -1454,6 +1644,7 @@ class _NavTab extends StatelessWidget {
   final VoidCallback onTap;
   final String? badge;
   final bool expanded;
+  final bool locked;
 
   @override
   Widget build(BuildContext context) {
@@ -1504,6 +1695,10 @@ class _NavTab extends StatelessWidget {
                   ),
                 ),
               ),
+              if (locked && !isActive) ...[
+                const SizedBox(width: 5),
+                Icon(Icons.lock_outline_rounded, size: 12, color: foreground),
+              ],
               if (badge != null && badge != '0') ...[
                 const SizedBox(width: 6),
                 Container(
